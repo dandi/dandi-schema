@@ -207,12 +207,13 @@ def to_datacite(
             if contr_el.awardNumber:
                 dict_fund["awardNumber"] = contr_el.awardNumber
             attributes.setdefault("fundingReferences", []).append(dict_fund)
-            # if no more roles, it shouldn't be added to creators or contributors
+            # if no more roles, it shouldn't be added to contributors, and to
+            # creators only if it is to be included in the citation
             if RoleType("dcite:Sponsor") in contr_el.roleName:
                 contr_el.roleName.remove(RoleType("dcite:Sponsor"))
             if RoleType("dcite:Funder") in contr_el.roleName:
                 contr_el.roleName.remove(RoleType("dcite:Funder"))
-            if not contr_el.roleName:
+            if not contr_el.roleName and not contr_el.includeInCitation:
                 continue
 
         contr_dict: Dict[str, Any] = {
@@ -243,10 +244,12 @@ def to_datacite(
         elif isinstance(contr_el, Organization):
             contr_dict["nameType"] = "Organizational"
 
-        is_author = contr_el.roleName and RoleType("dcite:Author") in contr_el.roleName
-        if is_author:
+        is_author = False
+        if contr_el.roleName and RoleType("dcite:Author") in contr_el.roleName:
+            is_author = True
             contr_el.roleName.remove(RoleType("dcite:Author"))
 
+        # creators are to match those listed in the citation
         if is_author or contr_el.includeInCitation:
             create_dict = deepcopy(contr_dict)
             create_dict["creatorName"] = create_dict.pop("contributorName")

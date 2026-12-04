@@ -284,7 +284,6 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
 
 
 @pytest.mark.flaky(reruns=5, reruns_delay=5, only_rerun="HTTPError")
-@skipif_no_network
 @pytest.mark.parametrize(
     "additional_meta, datacite_checks",
     [
@@ -359,7 +358,9 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (2, {"name": "A_last, A_first"}),
                 "fundingReferences": (1, {"funderName": "B_last, B_first"}),
             },
         ),
@@ -382,7 +383,9 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (2, {"name": "A_last, A_first"}),
                 "fundingReferences": (
                     1,
                     {
@@ -412,7 +415,9 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (2, {"name": "A_last, A_first"}),
                 "fundingReferences": (
                     1,
                     {
@@ -562,6 +567,49 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ),
             },
         ),
+        # Funder which is to be included in the citation is also a creator
+        # (but not a contributor), whereas one which is not is only a funder
+        (
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "roleName": [RoleType("dcite:Funder")],
+                        "includeInCitation": True,
+                        "schemaKey": "Organization",
+                    },
+                    {
+                        "name": "National Institute of Mental Health",
+                        "roleName": [RoleType("dcite:Funder")],
+                        "schemaKey": "Organization",
+                    },
+                ],
+            },
+            {
+                "creators": (
+                    1,
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "nameType": "Organizational",
+                    },
+                ),
+                "contributors": (
+                    1,
+                    {"name": "A_last, A_first", "contributorType": "ContactPerson"},
+                ),
+                "fundingReferences": (
+                    2,
+                    {"funderName": "Allen Institute for Brain Science"},
+                ),
+            },
+        ),
     ],
 )
 def test_dandimeta_datacite(
@@ -580,7 +628,11 @@ def test_dandimeta_datacite(
     dandi_id = metadata_basic["identifier"]
     dandi_id_noprefix = dandi_id.split(":")[1]
 
-    metadata_basic.update(basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix))
+    # the DOI must have the prefix of the instance, if it has one configured
+    prefix_kwargs = {} if DOI_PREFIX is None else {"prefix": DOI_PREFIX}
+    metadata_basic.update(
+        basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix, **prefix_kwargs)
+    )
     metadata_basic.update(additional_meta)
 
     # creating and validating datacite objects
@@ -605,18 +657,13 @@ def test_dandimeta_datacite(
             else:
                 assert attr[key] == el_flds
 
-    # posting to datacite requires auth credentials and DOI prefix
+    # posting to datacite requires network, auth credentials and a DOI prefix
     if (
-        os.getenv("DATACITE_DEV_LOGIN")
+        not os.getenv("DANDI_TESTS_NONETWORK")
+        and os.getenv("DATACITE_DEV_LOGIN")
         and os.getenv("DATACITE_DEV_PASSWORD")
         and DOI_PREFIX is not None
     ):
-        # re-generate with the real DOI prefix for posting
-        metadata_basic["doi"] = (
-            f"{DOI_PREFIX}/{INSTANCE_NAME.lower()}.{dandi_id_noprefix}"
-            f"/{metadata_basic['version']}"
-        )
-        datacite = to_datacite(metadata_basic)
         datacite_post(datacite, metadata_basic["doi"])
 
 
