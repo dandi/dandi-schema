@@ -308,7 +308,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ),
             },
         ),
-        # additional contributor with dandi:Author, and one without roleName
+        # additional contributor with dcite:Author, and one without roleName
         # All three have includeInCitation=True (Person default), so all are creators.
         # A_last also has ContactPerson role, so appears in contributors too.
         # C_last has no roleName, so only appears in creators.
@@ -333,7 +333,10 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (3, {"name": "A_last, A_first"}),
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first", "C_last, C_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "contributors": (
                     1,
                     {"name": "A_last, A_first", "contributorType": "ContactPerson"},
@@ -360,7 +363,10 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             {
                 # B is in the citation (includeInCitation defaults to True for
                 # a Person), hence is also a creator
-                "creators": (2, {"name": "A_last, A_first"}),
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (1, {"funderName": "B_last, B_first"}),
             },
         ),
@@ -385,7 +391,10 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             {
                 # B is in the citation (includeInCitation defaults to True for
                 # a Person), hence is also a creator
-                "creators": (2, {"name": "A_last, A_first"}),
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (
                     1,
                     {
@@ -417,7 +426,10 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             {
                 # B is in the citation (includeInCitation defaults to True for
                 # a Person), hence is also a creator
-                "creators": (2, {"name": "A_last, A_first"}),
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (
                     1,
                     {
@@ -508,7 +520,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
         ),
         # Organization with includeInCitation=True becomes a creator even without
         # dcite:Author role (mirrors dandiset 000020: Allen Institute for Brain Science)
-        (
+        pytest.param(
             {
                 "contributor": [
                     {
@@ -528,7 +540,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             },
             {
                 "creators": (
-                    1,
+                    ["Allen Institute for Brain Science"],
                     {
                         "name": "Allen Institute for Brain Science",
                         "nameType": "Organizational",
@@ -539,10 +551,11 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                     {"name": "A_last, A_first", "contributorType": "ContactPerson"},
                 ),
             },
+            marks=pytest.mark.ai_generated,
         ),
         # Person with includeInCitation=False and no dcite:Author role
         # should NOT be a creator, only a contributor
-        (
+        pytest.param(
             {
                 "contributor": [
                     {
@@ -566,10 +579,11 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                     {"name": "B_last, B_first", "contributorType": "ContactPerson"},
                 ),
             },
+            marks=pytest.mark.ai_generated,
         ),
         # Funder which is to be included in the citation is also a creator
         # (but not a contributor), whereas one which is not is only a funder
-        (
+        pytest.param(
             {
                 "contributor": [
                     {
@@ -594,7 +608,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             },
             {
                 "creators": (
-                    1,
+                    ["Allen Institute for Brain Science"],
                     {
                         "name": "Allen Institute for Brain Science",
                         "nameType": "Organizational",
@@ -609,6 +623,47 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                     {"funderName": "Allen Institute for Brain Science"},
                 ),
             },
+            marks=pytest.mark.ai_generated,
+        ),
+        # dcite:Author stays a creator (and nothing else) even if excluded from
+        # the citation, as e.g. an Organization is by default
+        pytest.param(
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "B_last, B_first",
+                        "roleName": [RoleType("dcite:Author")],
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "roleName": [RoleType("dcite:Author")],
+                        "schemaKey": "Organization",
+                    },
+                ],
+            },
+            {
+                "creators": (
+                    [
+                        "A_last, A_first",
+                        "B_last, B_first",
+                        "Allen Institute for Brain Science",
+                    ],
+                    {"name": "A_last, A_first"},
+                ),
+                "contributors": (
+                    ["A_last, A_first"],
+                    {"contributorType": "ContactPerson"},
+                ),
+            },
+            marks=pytest.mark.ai_generated,
         ),
     ],
 )
@@ -622,17 +677,19 @@ def test_dandimeta_datacite(
     Checking datacite objects for specific metadata dictionaries.
 
     Validates locally (schema + field checks) without needing datacite auth.
-    Posts to datacite only when credentials are available.
+    Posts to datacite only when network, credentials and a DOI prefix are
+    available.
+
+    Each check is ``(length, fields)``: the expected length of the list (or,
+    instead, the list of expected names of its elements) and the fields
+    expected in its first element.  For a non-list attribute the length is
+    ``None``.
     """
 
     dandi_id = metadata_basic["identifier"]
     dandi_id_noprefix = dandi_id.split(":")[1]
 
-    # the DOI must have the prefix of the instance, if it has one configured
-    prefix_kwargs = {} if DOI_PREFIX is None else {"prefix": DOI_PREFIX}
-    metadata_basic.update(
-        basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix, **prefix_kwargs)
-    )
+    metadata_basic.update(basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix))
     metadata_basic.update(additional_meta)
 
     # creating and validating datacite objects
@@ -646,8 +703,11 @@ def test_dandimeta_datacite(
     for key, el in datacite_checks.items():
         el_len, el_flds = el
         if el_len:
-            # checking length and some fields from the first element
-            assert len(attr[key]) == el_len
+            # checking length (or all names) and some fields from the first element
+            if isinstance(el_len, list):
+                assert [a["name"] for a in attr[key]] == el_len
+            else:
+                assert len(attr[key]) == el_len
             for k, v in el_flds.items():
                 assert attr[key][0][k] == v
         else:

@@ -249,7 +249,8 @@ def to_datacite(
             is_author = True
             contr_el.roleName.remove(RoleType("dcite:Author"))
 
-        # creators are to match those listed in the citation
+        # creators: everyone included in the citation, plus dcite:Author
+        # contributors (kept as creators even if excluded from the citation)
         if is_author or contr_el.includeInCitation:
             create_dict = deepcopy(contr_dict)
             create_dict["creatorName"] = create_dict.pop("contributorName")
