@@ -113,6 +113,10 @@ def _licenses_to_rights_list(licenses: list[LicenseType]) -> list[dict[str, str]
     return rights_list
 
 
+_AUTHOR_ROLE = RoleType("dcite:Author")
+_FUNDER_ROLES = (RoleType("dcite:Sponsor"), RoleType("dcite:Funder"))
+
+
 def to_datacite(
     meta: Union[dict, PublishedDandiset],
     validate: bool = False,
@@ -192,10 +196,18 @@ def to_datacite(
     contributors = []
     creators = []
     for contr_el in meta.contributor:
-        if contr_el.roleName and (
-            RoleType("dcite:Sponsor") in contr_el.roleName
-            or RoleType("dcite:Funder") in contr_el.roleName
-        ):
+        # Roles which decide what the contributor becomes besides (or instead
+        # of) a DataCite contributor.  `meta` could be the caller's own model,
+        # so work on a copy of the roles instead of removing them from it
+        roles = list(contr_el.roleName or [])
+        is_funder = any(r in roles for r in _FUNDER_ROLES)
+        # creators: everyone included in the citation, plus dcite:Author
+        # contributors (kept as creators even if excluded from the citation)
+        is_creator = _AUTHOR_ROLE in roles or contr_el.includeInCitation
+        # roles with which it is (also) to be listed as a contributor
+        roles = [r for r in roles if r != _AUTHOR_ROLE and r not in _FUNDER_ROLES]
+
+        if is_funder:
             # no info about "funderIdentifierType", "awardUri", "awardTitle"
             dict_fund = {"funderName": contr_el.name}
             if contr_el.identifier:
@@ -207,13 +219,8 @@ def to_datacite(
             if contr_el.awardNumber:
                 dict_fund["awardNumber"] = contr_el.awardNumber
             attributes.setdefault("fundingReferences", []).append(dict_fund)
-            # if no more roles, it shouldn't be added to contributors, and to
-            # creators only if it is to be included in the citation
-            if RoleType("dcite:Sponsor") in contr_el.roleName:
-                contr_el.roleName.remove(RoleType("dcite:Sponsor"))
-            if RoleType("dcite:Funder") in contr_el.roleName:
-                contr_el.roleName.remove(RoleType("dcite:Funder"))
-            if not contr_el.roleName and not contr_el.includeInCitation:
+            # only a funder: neither a creator nor a contributor
+            if not roles and not is_creator:
                 continue
 
         contr_dict: Dict[str, Any] = {
@@ -244,26 +251,15 @@ def to_datacite(
         elif isinstance(contr_el, Organization):
             contr_dict["nameType"] = "Organizational"
 
-        is_author = False
-        if contr_el.roleName and RoleType("dcite:Author") in contr_el.roleName:
-            is_author = True
-            contr_el.roleName.remove(RoleType("dcite:Author"))
-
-        # creators: everyone included in the citation, plus dcite:Author
-        # contributors (kept as creators even if excluded from the citation)
-        if is_author or contr_el.includeInCitation:
+        if is_creator:
             create_dict = deepcopy(contr_dict)
             create_dict["creatorName"] = create_dict.pop("contributorName")
             creators.append(create_dict)
             # if no more roles, it shouldn't be added to contributors
-            if not contr_el.roleName:
+            if not roles:
                 continue
 
-        contr_all = []
-        if contr_el.roleName:
-            contr_all = [
-                el.name for el in contr_el.roleName if el.name in DATACITE_CONTRTYPE
-            ]
+        contr_all = [el.name for el in roles if el.name in DATACITE_CONTRTYPE]
         if contr_all:
             contr_dict["contributorType"] = contr_all[0]
         else:

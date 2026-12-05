@@ -702,7 +702,7 @@ def test_dandimeta_datacite(
     attr = datacite["data"]["attributes"]
     for key, el in datacite_checks.items():
         el_len, el_flds = el
-        if el_len:
+        if el_len is not None:
             # checking length (or all names) and some fields from the first element
             if isinstance(el_len, list):
                 assert [a["name"] for a in attr[key]] == el_len
@@ -716,6 +716,12 @@ def test_dandimeta_datacite(
                     assert attr[key][k] == v
             else:
                 assert attr[key] == el_flds
+
+    # a model passed in must not be altered (roles used to be removed from it)
+    meta = PublishedDandiset(**metadata_basic)
+    meta_orig = meta.model_copy(deep=True)
+    assert to_datacite(meta) == datacite
+    assert meta == meta_orig
 
     # posting to datacite requires network, auth credentials and a DOI prefix
     if (

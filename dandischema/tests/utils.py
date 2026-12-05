@@ -1,7 +1,7 @@
 from datetime import datetime
 import os
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import pytest
 
@@ -44,15 +44,18 @@ def basic_publishmeta(
     instance_name: str,
     dandi_id: str,
     version: str = "0.0.0",
-    prefix: str = DOI_PREFIX or "10.80507",
+    prefix: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Return extra metadata required by PublishedDandiset
 
     Returned fields are additional to fields required by Dandiset
 
-    By default, the DOI gets the prefix of the instance, if one is configured,
-    since a DOI with any other prefix would not validate.
+    If no ``prefix`` is given, the DOI gets the prefix of the instance as
+    configured at the time of the call, if any, since a DOI with any other
+    prefix would not validate.
     """
+    if prefix is None:
+        prefix = get_instance_config().doi_prefix or "10.80507"
     publish_meta = {
         "datePublished": str(datetime.now().year),
         "publishedBy": {
