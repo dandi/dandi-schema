@@ -183,28 +183,6 @@ class DigestType(Enum):
     dandi_zarr_checksum = f"{DANDI_NSKEY}:dandi-zarr-checksum"
 
 
-class ValidatorType(Enum):
-    """An enumeration of validators whose versions identify a content validation"""
-
-    #: dandi-cli, which runs the validators and checks the DANDI layout
-    dandi = "dandi"
-
-    #: DANDI schema
-    dandischema = "dandischema"
-
-    #: NWB Inspector
-    nwbinspector = "nwbinspector"
-
-    #: PyNWB
-    pynwb = "pynwb"
-
-    #: HDMF, which PyNWB validation runs on
-    hdmf = "hdmf"
-
-    #: BIDS validator
-    bids_validator_deno = "bids-validator-deno"
-
-
 class IdentifierType(Enum):
     """An enumeration of identifiers"""
 
@@ -1278,6 +1256,56 @@ class AssetsSummary(DandiBaseModel):
     }
 
 
+class ValidatorVersions(DandiBaseModel):
+    """Exact versions of the validators that together identify a content validation"""
+
+    dandi: str = Field(
+        min_length=1,
+        title="dandi-cli version",
+        description="Exact version of dandi-cli, which runs the validators and "
+        "checks the DANDI layout.",
+        json_schema_extra={"readOnly": True},
+    )
+    dandischema: str = Field(
+        min_length=1,
+        title="dandischema version",
+        description="Exact version of the dandischema package.",
+        json_schema_extra={"readOnly": True},
+    )
+    nwbinspector: str = Field(
+        min_length=1,
+        title="NWB Inspector version",
+        description="Exact version of the NWB Inspector.",
+        json_schema_extra={"readOnly": True},
+    )
+    pynwb: str = Field(
+        min_length=1,
+        title="PyNWB version",
+        description="Exact version of PyNWB.",
+        json_schema_extra={"readOnly": True},
+    )
+    hdmf: str = Field(
+        min_length=1,
+        title="HDMF version",
+        description="Exact version of HDMF, which PyNWB validation runs on.",
+        json_schema_extra={"readOnly": True},
+    )
+    bidsValidatorDeno: str = Field(
+        min_length=1,
+        title="BIDS validator version",
+        description="Exact version of bids-validator-deno.",
+        json_schema_extra={"readOnly": True},
+    )
+    schemaKey: Literal["ValidatorVersions"] = Field(
+        "ValidatorVersions", validate_default=True, json_schema_extra={"readOnly": True}
+    )
+
+    _ldmeta = {
+        "rdfs:subClassOf": ["prov:Entity"],
+        "nskey": DANDI_NSKEY,
+    }
+
+
 class Equipment(DandiBaseModel):
     identifier: Optional[Identifier] = Field(
         None, json_schema_extra={"nskey": "schema"}
@@ -1834,7 +1862,7 @@ class Dandiset(CommonModel):
     )
 
     # Set at time of Dandiset creation; draft versions updated periodically across the archive
-    validationRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
+    validationRequiredVersions: Optional[ValidatorVersions] = Field(
         None,
         title="Validator versions required for content validation",
         description="Exact validator versions whose validation of this version's contents "
@@ -1946,8 +1974,9 @@ class Dandiset(CommonModel):
                 self.contentValidationCompleted and self.contentValidationPassed
             ):
                 versions = ", ".join(
-                    f"{validator.value}=={version}"
-                    for validator, version in self.validationRequiredVersions.items()
+                    f"{validator}=={getattr(self.validationRequiredVersions, validator)}"
+                    for validator in ValidatorVersions.model_fields
+                    if validator not in DandiBaseModel.model_fields
                 )
                 if not self.contentValidationCompleted:
                     err(

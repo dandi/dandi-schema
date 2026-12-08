@@ -8,7 +8,7 @@ import pytest
 from .utils import DOI_PREFIX, INSTANCE_NAME, basic_publishmeta
 from ..consts import DANDI_SCHEMA_VERSION
 from ..metadata import migrate
-from ..models import Dandiset, LicenseType, RoleType, ValidatorType
+from ..models import Dandiset, LicenseType, RoleType, ValidatorVersions
 
 _TESTING_VALIDATOR_VERSIONS = {
     "dandi": "0.75.0",
@@ -16,7 +16,7 @@ _TESTING_VALIDATOR_VERSIONS = {
     "nwbinspector": "0.7.1",
     "pynwb": "3.1.0",
     "hdmf": "4.1.0",
-    "bids-validator-deno": "2.1.0",
+    "bidsValidatorDeno": "2.1.0",
 }
 
 
@@ -70,16 +70,40 @@ def published_dandiset_metadata(
 
 
 @pytest.mark.ai_generated
-def test_validator_type() -> None:
-    """Values are distribution names, as in dandi-cli's validation results"""
-    assert {v.name: v.value for v in ValidatorType} == {
-        "dandi": "dandi",
-        "dandischema": "dandischema",
-        "nwbinspector": "nwbinspector",
-        "pynwb": "pynwb",
-        "hdmf": "hdmf",
-        "bids_validator_deno": "bids-validator-deno",
+def test_validator_versions() -> None:
+    """Every validator needs an exact version, and none may be empty"""
+    validator_versions = ValidatorVersions(**_TESTING_VALIDATOR_VERSIONS)
+    assert {
+        name: getattr(validator_versions, name) for name in _TESTING_VALIDATOR_VERSIONS
+    } == _TESTING_VALIDATOR_VERSIONS
+    assert validator_versions.schemaKey == "ValidatorVersions"
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("validator", sorted(_TESTING_VALIDATOR_VERSIONS))
+def test_validator_versions_missing(validator: str) -> None:
+    """Leaving out any validator is an error"""
+    versions = {
+        name: version
+        for name, version in _TESTING_VALIDATOR_VERSIONS.items()
+        if name != validator
     }
+    with pytest.raises(ValidationError) as exc:
+        ValidatorVersions(**versions)
+    assert [(err["loc"], err["type"]) for err in exc.value.errors()] == [
+        ((validator,), "missing")
+    ]
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("validator", sorted(_TESTING_VALIDATOR_VERSIONS))
+def test_validator_versions_empty(validator: str) -> None:
+    """An empty version string is an error"""
+    with pytest.raises(ValidationError) as exc:
+        ValidatorVersions(**dict(_TESTING_VALIDATOR_VERSIONS, **{validator: ""}))
+    assert [(err["loc"], err["type"]) for err in exc.value.errors()] == [
+        ((validator,), "string_too_short")
+    ]
 
 
 @pytest.mark.ai_generated
@@ -107,9 +131,9 @@ def test_dandiset_content_validation_coherence(
             contentValidationCompleted=completed,
             contentValidationPassed=passed,
         )
-        assert dandiset.validationRequiredVersions == {
-            ValidatorType(k): v for k, v in _TESTING_VALIDATOR_VERSIONS.items()
-        }
+        assert dandiset.validationRequiredVersions == ValidatorVersions(
+            **_TESTING_VALIDATOR_VERSIONS
+        )
 
     with pytest.raises(
         ValidationError,
@@ -133,10 +157,7 @@ def test_dandiset_content_validation_coherence(
         Dandiset(
             **dict(
                 draft_dandiset_metadata,
-                validationRequiredVersions={
-                    **_TESTING_VALIDATOR_VERSIONS,
-                    "unknown": "1.0.0",
-                },
+                validationRequiredVersions=dict(_TESTING_VALIDATOR_VERSIONS, pynwb=""),
             )
         )
 
@@ -156,7 +177,7 @@ def test_dandiset_content_validation_publication(
     )
     versions = (
         "dandi==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "
-        "hdmf==4.1.0, bids-validator-deno==2.1.0"
+        "hdmf==4.1.0, bidsValidatorDeno==2.1.0"
     )
     for completed, field, problem in [
         (
@@ -184,7 +205,10 @@ def test_dandiset_content_validation_publication(
 def test_migrate_downgrade_content_validation() -> None:
     """Downgrade below 0.8.1 drops the content validation fields, even if set"""
     content_validation = {
-        "validationRequiredVersions": {"dandi": "0.75.0", "pynwb": "3.1.0"},
+        "validationRequiredVersions": {
+            **_TESTING_VALIDATOR_VERSIONS,
+            "schemaKey": "ValidatorVersions",
+        },
         "contentValidationCompleted": True,
         "contentValidationPassed": False,
     }
