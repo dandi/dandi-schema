@@ -96,6 +96,16 @@ def test_validator_versions_missing(validator: str) -> None:
 
 
 @pytest.mark.ai_generated
+def test_validator_versions_extra() -> None:
+    """A validator that is not a field is an error"""
+    with pytest.raises(ValidationError) as exc:
+        ValidatorVersions(**_TESTING_VALIDATOR_VERSIONS, spikeinterface="0.101.0")
+    assert [(err["loc"], err["type"]) for err in exc.value.errors()] == [
+        (("spikeinterface",), "extra_forbidden")
+    ]
+
+
+@pytest.mark.ai_generated
 @pytest.mark.parametrize("validator", sorted(_TESTING_VALIDATOR_VERSIONS))
 def test_validator_versions_empty(validator: str) -> None:
     """An empty version string is an error"""

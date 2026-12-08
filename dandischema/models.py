@@ -1259,6 +1259,8 @@ class AssetsSummary(DandiBaseModel):
 class ValidatorVersions(DandiBaseModel):
     """Exact versions of the validators that together identify a content validation"""
 
+    model_config = ConfigDict(extra="forbid")
+
     dandi: str = Field(
         min_length=1,
         title="dandi-cli version",
