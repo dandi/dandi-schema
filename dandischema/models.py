@@ -1837,9 +1837,7 @@ class Dandiset(CommonModel):
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
 
-    # Content validation, set by the archive. ``check_content_validation`` keeps
-    # the fields coherent, and ``check_publication_status`` requires a passed
-    # validation for publication whenever ``validationRequiredVersions`` is set.
+    # Set at time of Dandiset creation; draft versions updated periodically across the archive
     validationRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
         None,
         title="Validator versions required for content validation",
