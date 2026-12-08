@@ -1311,6 +1311,15 @@ class ValidatorVersions(DandiBaseModel):
         "nskey": DANDI_NSKEY,
     }
 
+    def __str__(self) -> str:
+        validators = [
+            name
+            for name in type(self).model_fields
+            if name not in DandiBaseModel.model_fields
+        ]
+        versions = ", ".join(f"{name}=={getattr(self, name)}" for name in validators)
+        return versions
+
 
 class Equipment(DandiBaseModel):
     identifier: Optional[Identifier] = Field(
@@ -1976,28 +1985,21 @@ class Dandiset(CommonModel):
                     "assetsSummary",
                     "A Dandiset containing no files or zero bytes is not publishable",
                 )
-            if self.validationRequiredVersions is not None and not (
-                self.contentValidationCompleted and self.contentValidationPassed
-            ):
-                versions = ", ".join(
-                    f"{validator}=={getattr(self.validationRequiredVersions, validator)}"
-                    for validator in ValidatorVersions.model_fields
-                    if validator not in DandiBaseModel.model_fields
+            requires_validation = self.validationRequiredVersions is not None
+            if requires_validation and not self.contentValidationCompleted:
+                err(
+                    "contentValidationCompleted",
+                    f"contentValidationCompleted is false: content validation with "
+                    f"{self.validationRequiredVersions} has not completed for the "
+                    f"current files, and it must pass before publishing",
                 )
-                if not self.contentValidationCompleted:
-                    err(
-                        "contentValidationCompleted",
-                        f"contentValidationCompleted is false: content validation "
-                        f"with {versions} has not completed for the current files, "
-                        f"and it must pass before publishing",
-                    )
-                else:
-                    err(
-                        "contentValidationPassed",
-                        f"contentValidationPassed is false: content validation "
-                        f"with {versions} found errors, and it must pass before "
-                        f"publishing",
-                    )
+            elif requires_validation and not self.contentValidationPassed:
+                err(
+                    "contentValidationPassed",
+                    f"contentValidationPassed is false: content validation with "
+                    f"{self.validationRequiredVersions} found errors, and it must "
+                    f"pass before publishing",
+                )
             if self.doi is None:
                 if _INSTANCE_CONFIG.doi_prefix is None:
                     self.doi = ""
