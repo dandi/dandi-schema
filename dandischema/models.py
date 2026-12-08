@@ -183,6 +183,32 @@ class DigestType(Enum):
     dandi_zarr_checksum = f"{DANDI_NSKEY}:dandi-zarr-checksum"
 
 
+class ValidatorType(Enum):
+    """Packages whose versions identify a validation of a Dandiset's files
+
+    Values are distribution names, as in the ``validator`` of dandi-cli's
+    validation results.
+    """
+
+    #: dandi-cli, which runs the validators and checks the DANDI layout
+    dandi = "dandi"
+
+    #: DANDI schema
+    dandischema = "dandischema"
+
+    #: NWB Inspector
+    nwbinspector = "nwbinspector"
+
+    #: PyNWB
+    pynwb = "pynwb"
+
+    #: HDMF, which PyNWB validation runs on
+    hdmf = "hdmf"
+
+    #: BIDS validator
+    bids_validator_deno = "bids-validator-deno"
+
+
 class IdentifierType(Enum):
     """An enumeration of identifiers"""
 
@@ -1811,6 +1837,32 @@ class Dandiset(CommonModel):
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
 
+    # Content validation, set by the archive. ``check_content_validation`` keeps
+    # the fields coherent, and ``check_publication_status`` requires a passed
+    # validation for publication whenever ``validatedRequiredVersions`` is set.
+    validatedRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
+        None,
+        title="Validator versions required for content validation",
+        description="Exact versions of the validators whose validation of this "
+        "version's files determines whether it can be published. Set by the archive, "
+        "which leaves it unset if it does not require content validation.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    contentValidationCompleted: bool = Field(
+        False,
+        title="Content validation completed",
+        description="Whether a validation of this version's files with exactly "
+        "validatedRequiredVersions has completed. Set by the archive.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    contentValidationPassed: bool = Field(
+        False,
+        title="Content validation passed",
+        description="Whether the completed validation of this version's files with "
+        "exactly validatedRequiredVersions found no errors. Set by the archive.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+
     wasGeneratedBy: Optional[list[Project]] = Field(  # type: ignore[assignment]
         None,
         title="Associated projects",
@@ -1827,6 +1879,25 @@ class Dandiset(CommonModel):
         "rdfs:label": "Information about the dataset",
         "nskey": DANDI_NSKEY,
     }
+
+    @model_validator(mode="after")
+    def check_content_validation(self) -> Self:
+        """Enforce coherence of the content validation fields.
+
+        A validation can pass only once it has completed, and it can complete
+        only with the validator versions it was required to use.
+        """
+        if self.contentValidationPassed and not self.contentValidationCompleted:
+            raise ValueError(
+                "contentValidationPassed cannot be true unless "
+                "contentValidationCompleted is true"
+            )
+        if self.contentValidationCompleted and self.validatedRequiredVersions is None:
+            raise ValueError(
+                "contentValidationCompleted cannot be true unless "
+                "validatedRequiredVersions is set"
+            )
+        return self
 
     @model_validator(mode="after")
     def check_publication_status(self) -> Self:
@@ -1878,6 +1949,27 @@ class Dandiset(CommonModel):
                     "assetsSummary",
                     "A Dandiset containing no files or zero bytes is not publishable",
                 )
+            if self.validatedRequiredVersions is not None and not (
+                self.contentValidationCompleted and self.contentValidationPassed
+            ):
+                versions = ", ".join(
+                    f"{validator.value}=={version}"
+                    for validator, version in self.validatedRequiredVersions.items()
+                )
+                if not self.contentValidationCompleted:
+                    err(
+                        "contentValidationCompleted",
+                        f"contentValidationCompleted is false: content validation "
+                        f"with {versions} has not completed for the current files, "
+                        f"and it must pass before publishing",
+                    )
+                else:
+                    err(
+                        "contentValidationPassed",
+                        f"contentValidationPassed is false: content validation "
+                        f"with {versions} found errors, and it must pass before "
+                        f"publishing",
+                    )
             if self.doi is None:
                 if _INSTANCE_CONFIG.doi_prefix is None:
                     self.doi = ""

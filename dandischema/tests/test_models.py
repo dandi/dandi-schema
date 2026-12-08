@@ -34,6 +34,7 @@ from ..models import (
     RelationType,
     Resource,
     RoleType,
+    ValidatorType,
 )
 from ..utils import TransitionalGenerateJsonSchema
 
@@ -445,6 +446,18 @@ def test_asset_digest() -> None:
                 "GestationalReference": "dandi:GestationalReference",
             },
         ),
+        pytest.param(
+            ValidatorType,
+            {
+                "dandi": "dandi",
+                "dandischema": "dandischema",
+                "nwbinspector": "nwbinspector",
+                "pynwb": "pynwb",
+                "hdmf": "hdmf",
+                "bids_validator_deno": "bids-validator-deno",
+            },
+            marks=pytest.mark.ai_generated,
+        ),
     ],
 )
 def test_types(enumtype: Type[Enum], values: Dict[str, str]) -> None:
@@ -529,6 +542,132 @@ def test_dandiset_publication_coherence(
     assert (
         "publishedBy is not allowed unless datePublished is set"
         in exc.value.errors()[0]["msg"]
+    )
+
+
+VALIDATOR_VERSIONS = {
+    "dandi": "0.75.0",
+    "dandischema": "0.12.0",
+    "nwbinspector": "0.7.1",
+    "pynwb": "3.1.0",
+    "hdmf": "4.1.0",
+    "bids-validator-deno": "2.1.0",
+}
+
+
+@pytest.fixture
+def published_dandiset_metadata(
+    base_dandiset_metadata: dict[str, Any],
+) -> dict[str, Any]:
+    """Metadata of a published Dandiset, with or without a configured DOI prefix"""
+    meta = dict(
+        base_dandiset_metadata,
+        id=f"{INSTANCE_NAME}:999999/0.0.0",
+        url="https://dandiarchive.org/dandiset/999999/0.0.0",
+    )
+    meta.update(
+        basic_publishmeta(INSTANCE_NAME, dandi_id="999999", prefix=DOI_PREFIX or "")
+    )
+    if DOI_PREFIX is None:
+        # Without a configured DOI prefix, the doi is set to "" automatically
+        del meta["doi"]
+    meta["assetsSummary"] = dict(
+        meta["assetsSummary"], numberOfBytes=1, numberOfFiles=1
+    )
+    return meta
+
+
+@pytest.mark.ai_generated
+def test_dandiset_content_validation_coherence(
+    base_dandiset_metadata: dict[str, Any],
+) -> None:
+    """Content validation can pass only once it has completed, and complete only
+    with required validator versions."""
+    dandiset = Dandiset(**base_dandiset_metadata)
+    assert dandiset.validatedRequiredVersions is None
+    assert dandiset.contentValidationCompleted is False
+    assert dandiset.contentValidationPassed is False
+    properties = Dandiset.model_json_schema()["properties"]
+    for name in ("contentValidationCompleted", "contentValidationPassed"):
+        # A boolean, never null
+        assert properties[name]["type"] == "boolean"
+        assert properties[name]["readOnly"] is True
+
+    with_versions = dict(
+        base_dandiset_metadata, validatedRequiredVersions=VALIDATOR_VERSIONS
+    )
+    for completed, passed in [(False, False), (True, False), (True, True)]:
+        dandiset = Dandiset(
+            **with_versions,
+            contentValidationCompleted=completed,
+            contentValidationPassed=passed,
+        )
+        assert dandiset.validatedRequiredVersions == {
+            ValidatorType(k): v for k, v in VALIDATOR_VERSIONS.items()
+        }
+
+    with pytest.raises(
+        ValidationError,
+        match="contentValidationPassed cannot be true unless "
+        "contentValidationCompleted is true",
+    ):
+        Dandiset(**with_versions, contentValidationPassed=True)
+    with pytest.raises(
+        ValidationError,
+        match="contentValidationCompleted cannot be true unless "
+        "validatedRequiredVersions is set",
+    ):
+        Dandiset(
+            **base_dandiset_metadata,
+            contentValidationCompleted=True,
+            contentValidationPassed=True,
+        )
+    with pytest.raises(ValidationError, match="contentValidationCompleted"):
+        Dandiset(**with_versions, contentValidationCompleted=None)
+    with pytest.raises(ValidationError, match="validatedRequiredVersions"):
+        Dandiset(
+            **dict(
+                base_dandiset_metadata,
+                validatedRequiredVersions={**VALIDATOR_VERSIONS, "unknown": "1.0.0"},
+            )
+        )
+
+
+@pytest.mark.ai_generated
+def test_dandiset_content_validation_publication(
+    published_dandiset_metadata: dict[str, Any],
+) -> None:
+    """With validatedRequiredVersions set, publication requires a passed validation."""
+    # Without required versions, publication is not gated on content validation
+    dandiset = Dandiset(**published_dandiset_metadata)
+    assert dandiset.contentValidationPassed is False
+
+    with_versions = dict(
+        published_dandiset_metadata, validatedRequiredVersions=VALIDATOR_VERSIONS
+    )
+    versions = (
+        "dandi==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "
+        "hdmf==4.1.0, bids-validator-deno==2.1.0"
+    )
+    for completed, field, problem in [
+        (
+            False,
+            "contentValidationCompleted",
+            "has not completed for the current files",
+        ),
+        (True, "contentValidationPassed", "found errors"),
+    ]:
+        with pytest.raises(ValidationError) as exc:
+            Dandiset(**with_versions, contentValidationCompleted=completed)
+        errors = exc.value.errors()
+        assert [err["loc"] for err in errors] == [(field,)]
+        assert errors[0]["msg"] == (
+            f"Value error, {field} is false: content validation with {versions} "
+            f"{problem}, and it must pass before publishing"
+        )
+
+    Dandiset(
+        **with_versions, contentValidationCompleted=True, contentValidationPassed=True
     )
 
 
