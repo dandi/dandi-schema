@@ -1260,7 +1260,7 @@ class ValidatorVersions(DandiBaseModel):
     """Exact versions of the validators that together identify a content validation
 
     Each version is a plain ``MAJOR.MINOR.PATCH`` release, as installed in the
-    validation environment. Pre-release, post-release and local versions are rejected.
+    validation environment.
     """
 
     model_config = ConfigDict(extra="forbid")
