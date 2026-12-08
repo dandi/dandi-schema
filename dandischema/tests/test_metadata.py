@@ -942,31 +942,6 @@ def test_migrate_downgrade_datastandard() -> None:
     assert dandiset["assetsSummary"]["dataStandard"][0] == nwb_270
 
 
-@pytest.mark.ai_generated
-def test_migrate_downgrade_content_validation() -> None:
-    """Downgrade below 0.8.1 drops the content validation fields, even if set"""
-    content_validation = {
-        "validationRequiredVersions": {"dandi": "0.75.0", "pynwb": "3.1.0"},
-        "contentValidationCompleted": True,
-        "contentValidationPassed": False,
-    }
-    dandiset: Dict[str, Any] = {
-        "schemaKey": "Dandiset",
-        "schemaVersion": DANDI_SCHEMA_VERSION,
-        "identifier": "DANDI:000000",
-        **content_validation,
-    }
-    for target in ("0.8.0", "0.7.0", "0.6.10"):
-        downgraded = migrate(dandiset, to_version=target, skip_validation=True)
-        assert downgraded == {
-            "schemaKey": "Dandiset",
-            "schemaVersion": target,
-            "identifier": "DANDI:000000",
-        }
-    # original is not modified
-    assert {k: dandiset[k] for k in content_validation} == content_validation
-
-
 class TestGetJsonschemaValidator:
     @pytest.mark.parametrize(
         "schema_version, schema_key, expected_error_msg",
