@@ -49,6 +49,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   `Asset(BareAsset)` are the only top-level record models;
   `PublishedDandiset`/`PublishedAsset` are aliases, and publish-time rules are
   gated on `datePublished`.
+- Content validation fields on `Dandiset` (`validationRequiredVersions`,
+  `contentValidationCompleted`, `contentValidationPassed`) are set by
+  dandi-archive.  `validationRequiredVersions` is a `ValidatorVersions`, which
+  needs a non-empty exact version of every validator.
+  `check_content_validation` keeps the fields coherent, and
+  `check_publication_status` requires both booleans to be true for publication
+  only when `validationRequiredVersions` is set, so instances that don't run
+  content validation are unaffected.
 - Self-referencing models (`PropertyValue`, `StandardsType`, `BioSample`) need
   `Model.model_rebuild()` right after their definition.
 - Pre-instantiated `StandardsType` dicts (`nwb_standard`, `bids_standard`,
