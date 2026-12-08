@@ -184,11 +184,7 @@ class DigestType(Enum):
 
 
 class ValidatorType(Enum):
-    """Packages whose versions identify a validation of a Dandiset's files
-
-    Values are distribution names, as in the ``validator`` of dandi-cli's
-    validation results.
-    """
+    """An enumeration of validators whose versions identify a content validation"""
 
     #: dandi-cli, which runs the validators and checks the DANDI layout
     dandi = "dandi"
@@ -1841,16 +1837,15 @@ class Dandiset(CommonModel):
     validationRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
         None,
         title="Validator versions required for content validation",
-        description="Exact versions of the validators whose validation of this "
-        "version's files determines whether it can be published. Set by the archive, "
-        "which leaves it unset if it does not require content validation.",
+        description="Exact validator versions whose validation of this version's contents "
+        "determines whether it can be published. Unset if content validation is not required.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
     contentValidationCompleted: bool = Field(
         False,
         title="Content validation completed",
-        description="Whether a validation of this version's files with exactly "
-        "validationRequiredVersions has completed. Set by the archive.",
+        description="Whether a validation record for this version's contents with exactly "
+        "validationRequiredVersions has completed.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
     contentValidationPassed: bool = Field(
