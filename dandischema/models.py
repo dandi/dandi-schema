@@ -1856,8 +1856,8 @@ class Dandiset(CommonModel):
     contentValidationPassed: bool = Field(
         False,
         title="Content validation passed",
-        description="Whether the completed validation of this version's files with "
-        "exactly validationRequiredVersions found no errors. Set by the archive.",
+        description="Whether the completed validation record for this version's contents "
+        "found no errors.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
 
