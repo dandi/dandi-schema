@@ -946,7 +946,7 @@ def test_migrate_downgrade_datastandard() -> None:
 def test_migrate_downgrade_content_validation() -> None:
     """Downgrade below 0.8.1 drops the content validation fields, even if set"""
     content_validation = {
-        "validatedRequiredVersions": {"dandi": "0.75.0", "pynwb": "3.1.0"},
+        "validationRequiredVersions": {"dandi": "0.75.0", "pynwb": "3.1.0"},
         "contentValidationCompleted": True,
         "contentValidationPassed": False,
     }

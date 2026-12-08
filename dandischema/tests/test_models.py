@@ -584,7 +584,7 @@ def test_dandiset_content_validation_coherence(
     """Content validation can pass only once it has completed, and complete only
     with required validator versions."""
     dandiset = Dandiset(**base_dandiset_metadata)
-    assert dandiset.validatedRequiredVersions is None
+    assert dandiset.validationRequiredVersions is None
     assert dandiset.contentValidationCompleted is False
     assert dandiset.contentValidationPassed is False
     properties = Dandiset.model_json_schema()["properties"]
@@ -594,7 +594,7 @@ def test_dandiset_content_validation_coherence(
         assert properties[name]["readOnly"] is True
 
     with_versions = dict(
-        base_dandiset_metadata, validatedRequiredVersions=VALIDATOR_VERSIONS
+        base_dandiset_metadata, validationRequiredVersions=VALIDATOR_VERSIONS
     )
     for completed, passed in [(False, False), (True, False), (True, True)]:
         dandiset = Dandiset(
@@ -602,7 +602,7 @@ def test_dandiset_content_validation_coherence(
             contentValidationCompleted=completed,
             contentValidationPassed=passed,
         )
-        assert dandiset.validatedRequiredVersions == {
+        assert dandiset.validationRequiredVersions == {
             ValidatorType(k): v for k, v in VALIDATOR_VERSIONS.items()
         }
 
@@ -615,7 +615,7 @@ def test_dandiset_content_validation_coherence(
     with pytest.raises(
         ValidationError,
         match="contentValidationCompleted cannot be true unless "
-        "validatedRequiredVersions is set",
+        "validationRequiredVersions is set",
     ):
         Dandiset(
             **base_dandiset_metadata,
@@ -624,11 +624,11 @@ def test_dandiset_content_validation_coherence(
         )
     with pytest.raises(ValidationError, match="contentValidationCompleted"):
         Dandiset(**with_versions, contentValidationCompleted=None)
-    with pytest.raises(ValidationError, match="validatedRequiredVersions"):
+    with pytest.raises(ValidationError, match="validationRequiredVersions"):
         Dandiset(
             **dict(
                 base_dandiset_metadata,
-                validatedRequiredVersions={**VALIDATOR_VERSIONS, "unknown": "1.0.0"},
+                validationRequiredVersions={**VALIDATOR_VERSIONS, "unknown": "1.0.0"},
             )
         )
 
@@ -637,13 +637,13 @@ def test_dandiset_content_validation_coherence(
 def test_dandiset_content_validation_publication(
     published_dandiset_metadata: dict[str, Any],
 ) -> None:
-    """With validatedRequiredVersions set, publication requires a passed validation."""
+    """With validationRequiredVersions set, publication requires a passed validation."""
     # Without required versions, publication is not gated on content validation
     dandiset = Dandiset(**published_dandiset_metadata)
     assert dandiset.contentValidationPassed is False
 
     with_versions = dict(
-        published_dandiset_metadata, validatedRequiredVersions=VALIDATOR_VERSIONS
+        published_dandiset_metadata, validationRequiredVersions=VALIDATOR_VERSIONS
     )
     versions = (
         "dandi==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "

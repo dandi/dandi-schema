@@ -1839,8 +1839,8 @@ class Dandiset(CommonModel):
 
     # Content validation, set by the archive. ``check_content_validation`` keeps
     # the fields coherent, and ``check_publication_status`` requires a passed
-    # validation for publication whenever ``validatedRequiredVersions`` is set.
-    validatedRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
+    # validation for publication whenever ``validationRequiredVersions`` is set.
+    validationRequiredVersions: Optional[Dict[ValidatorType, str]] = Field(
         None,
         title="Validator versions required for content validation",
         description="Exact versions of the validators whose validation of this "
@@ -1852,14 +1852,14 @@ class Dandiset(CommonModel):
         False,
         title="Content validation completed",
         description="Whether a validation of this version's files with exactly "
-        "validatedRequiredVersions has completed. Set by the archive.",
+        "validationRequiredVersions has completed. Set by the archive.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
     contentValidationPassed: bool = Field(
         False,
         title="Content validation passed",
         description="Whether the completed validation of this version's files with "
-        "exactly validatedRequiredVersions found no errors. Set by the archive.",
+        "exactly validationRequiredVersions found no errors. Set by the archive.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
 
@@ -1892,10 +1892,10 @@ class Dandiset(CommonModel):
                 "contentValidationPassed cannot be true unless "
                 "contentValidationCompleted is true"
             )
-        if self.contentValidationCompleted and self.validatedRequiredVersions is None:
+        if self.contentValidationCompleted and self.validationRequiredVersions is None:
             raise ValueError(
                 "contentValidationCompleted cannot be true unless "
-                "validatedRequiredVersions is set"
+                "validationRequiredVersions is set"
             )
         return self
 
@@ -1949,12 +1949,12 @@ class Dandiset(CommonModel):
                     "assetsSummary",
                     "A Dandiset containing no files or zero bytes is not publishable",
                 )
-            if self.validatedRequiredVersions is not None and not (
+            if self.validationRequiredVersions is not None and not (
                 self.contentValidationCompleted and self.contentValidationPassed
             ):
                 versions = ", ".join(
                     f"{validator.value}=={version}"
-                    for validator, version in self.validatedRequiredVersions.items()
+                    for validator, version in self.validationRequiredVersions.items()
                 )
                 if not self.contentValidationCompleted:
                     err(

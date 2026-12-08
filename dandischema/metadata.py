@@ -457,7 +457,7 @@ def migrate(
         (
             "0.8.1",
             [
-                "validatedRequiredVersions",
+                "validationRequiredVersions",
                 "contentValidationCompleted",
                 "contentValidationPassed",
             ],
