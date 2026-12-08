@@ -10,7 +10,7 @@ from ..consts import DANDI_SCHEMA_VERSION
 from ..metadata import migrate
 from ..models import Dandiset, LicenseType, RoleType, ValidatorType
 
-VALIDATOR_VERSIONS = {
+_VALIDATOR_VERSIONS = {
     "dandi": "0.75.0",
     "dandischema": "0.12.0",
     "nwbinspector": "0.7.1",
@@ -99,7 +99,7 @@ def test_dandiset_content_validation_coherence(
         assert properties[name]["readOnly"] is True
 
     with_versions = dict(
-        draft_dandiset_metadata, validationRequiredVersions=VALIDATOR_VERSIONS
+        draft_dandiset_metadata, validationRequiredVersions=_VALIDATOR_VERSIONS
     )
     for completed, passed in [(False, False), (True, False), (True, True)]:
         dandiset = Dandiset(
@@ -108,7 +108,7 @@ def test_dandiset_content_validation_coherence(
             contentValidationPassed=passed,
         )
         assert dandiset.validationRequiredVersions == {
-            ValidatorType(k): v for k, v in VALIDATOR_VERSIONS.items()
+            ValidatorType(k): v for k, v in _VALIDATOR_VERSIONS.items()
         }
 
     with pytest.raises(
@@ -133,7 +133,7 @@ def test_dandiset_content_validation_coherence(
         Dandiset(
             **dict(
                 draft_dandiset_metadata,
-                validationRequiredVersions={**VALIDATOR_VERSIONS, "unknown": "1.0.0"},
+                validationRequiredVersions={**_VALIDATOR_VERSIONS, "unknown": "1.0.0"},
             )
         )
 
@@ -148,7 +148,7 @@ def test_dandiset_content_validation_publication(
     assert dandiset.contentValidationPassed is False
 
     with_versions = dict(
-        published_dandiset_metadata, validationRequiredVersions=VALIDATOR_VERSIONS
+        published_dandiset_metadata, validationRequiredVersions=_VALIDATOR_VERSIONS
     )
     versions = (
         "dandi==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "
