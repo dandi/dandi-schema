@@ -1257,43 +1257,47 @@ class AssetsSummary(DandiBaseModel):
 
 
 class ValidatorVersions(DandiBaseModel):
-    """Exact versions of the validators that together identify a content validation"""
+    """Exact versions of the validators that together identify a content validation
+
+    Each version is a plain ``MAJOR.MINOR.PATCH`` release, as installed in the
+    validation environment. Pre-release, post-release and local versions are rejected.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     dandi: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="dandi-cli version",
         description="Exact version of dandi-cli, which runs the validators and "
         "checks the DANDI layout.",
         json_schema_extra={"readOnly": True},
     )
     dandischema: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="dandischema version",
         description="Exact version of the dandischema package.",
         json_schema_extra={"readOnly": True},
     )
     nwbinspector: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="NWB Inspector version",
         description="Exact version of the NWB Inspector.",
         json_schema_extra={"readOnly": True},
     )
     pynwb: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="PyNWB version",
         description="Exact version of PyNWB.",
         json_schema_extra={"readOnly": True},
     )
     hdmf: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="HDMF version",
         description="Exact version of HDMF, which PyNWB validation runs on.",
         json_schema_extra={"readOnly": True},
     )
     bidsValidatorDeno: str = Field(
-        min_length=1,
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="BIDS validator version",
         description="Exact version of bids-validator-deno.",
         json_schema_extra={"readOnly": True},

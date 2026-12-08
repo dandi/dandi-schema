@@ -109,12 +109,27 @@ def test_validator_versions_extra() -> None:
 
 @pytest.mark.ai_generated
 @pytest.mark.parametrize("validator", sorted(_TESTING_VALIDATOR_VERSIONS))
-def test_validator_versions_empty(validator: str) -> None:
-    """An empty version string is an error"""
+@pytest.mark.parametrize(
+    "version",
+    [
+        "",
+        "latest",
+        "0.75",
+        "v0.75.0",
+        "0.75.0.1",
+        "0.75.0rc1",
+        "0.75.0-beta.1",
+        "0.75.0.post1",
+        "0.75.0+12.gabc123",
+        " 0.75.0",
+    ],
+)
+def test_validator_versions_not_semantic(validator: str, version: str) -> None:
+    """Only a plain MAJOR.MINOR.PATCH release version is accepted"""
     with pytest.raises(ValidationError) as exc:
-        ValidatorVersions(**dict(_TESTING_VALIDATOR_VERSIONS, **{validator: ""}))
+        ValidatorVersions(**dict(_TESTING_VALIDATOR_VERSIONS, **{validator: version}))
     assert [(err["loc"], err["type"]) for err in exc.value.errors()] == [
-        ((validator,), "string_too_short")
+        ((validator,), "string_pattern_mismatch")
     ]
 
 
@@ -169,7 +184,9 @@ def test_dandiset_content_validation_coherence(
         Dandiset(
             **dict(
                 draft_dandiset_metadata,
-                validationRequiredVersions=dict(_TESTING_VALIDATOR_VERSIONS, pynwb=""),
+                validationRequiredVersions=dict(
+                    _TESTING_VALIDATOR_VERSIONS, pynwb="latest"
+                ),
             )
         )
 
