@@ -1810,6 +1810,16 @@ class Dandiset(CommonModel):
         description="The description of the release",
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
+    validationRecordPath: Optional[str] = Field(
+        None,
+        min_length=1,
+        title="Validation record path",
+        description="Path to the content validation record of this version's files, "
+        "as an object key or prefix in the archive's storage. Set by the archive. "
+        "The version is publishable only if a record exists at this path and it "
+        "reports no errors.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
 
     wasGeneratedBy: Optional[list[Project]] = Field(  # type: ignore[assignment]
         None,
