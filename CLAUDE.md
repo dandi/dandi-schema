@@ -49,6 +49,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   `Asset(BareAsset)` are the only top-level record models;
   `PublishedDandiset`/`PublishedAsset` are aliases, and publish-time rules are
   gated on `datePublished`.
+- `Dandiset.validationRecordPath` is set by dandi-archive and points to the
+  content validation record of a version's files. The archive, not the schema,
+  gates publication on that record existing and reporting no errors.
 - Self-referencing models (`PropertyValue`, `StandardsType`, `BioSample`) need
   `Model.model_rebuild()` right after their definition.
 - Pre-instantiated `StandardsType` dicts (`nwb_standard`, `bids_standard`,

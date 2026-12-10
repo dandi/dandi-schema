@@ -453,6 +453,7 @@ def migrate(
     LOSSY_DOWNGRADES = [
         # version added, fields to remove
         ("0.8.1", ["dataStandard"]),  # per-asset dataStandard
+        ("0.8.1", ["validationRecordPath"]),  # set by the archive
     ]
     for ver_added, fields in LOSSY_DOWNGRADES:
         if to_version_tuple < version2tuple(ver_added) <= obj_version_tuple:
