@@ -951,6 +951,18 @@ def _nwb_asset(path: str, *subject_ids: str) -> Dict[str, Any]:
 
 
 @pytest.mark.ai_generated
+@pytest.mark.parametrize("missing", [0, 1])
+def test_aggregate_partial_subject_metadata(missing: int) -> None:
+    # The two legacy labels in DANDI:001702 both normalize to 5XFAD++M1.
+    data = [
+        _nwb_asset("sub-5XFAD+-M1_ses-1.nwb", "5XFAD+_M1"),
+        _nwb_asset("sub-5XFAD--M1_ses-1.nwb", "5XFAD-_M1"),
+    ]
+    del data[missing]["wasAttributedTo"]
+    assert aggregate_assets_summary(data)["numberOfSubjects"] == 2
+
+
+@pytest.mark.ai_generated
 def test_aggregate_subjects_sanitized_names() -> None:
     # File name produced by an older dandi-cli, which kept "," (as in
     # https://dandiarchive.org/dandiset/000550): the same subject, counted once
@@ -968,6 +980,12 @@ def test_aggregate_subjects_sanitized_names() -> None:
         _nwb_asset("sub-fly+226/sub-fly+226_ses-2_ecephys.nwb", "fly_226"),
     ]
     assert aggregate_assets_summary(data)["numberOfSubjects"] == 1
+
+    # Either spelling still matches when just one file identifies the subject.
+    for missing in (0, 1):
+        partial = [asset.copy() for asset in data]
+        del partial[missing]["wasAttributedTo"]
+        assert aggregate_assets_summary(partial)["numberOfSubjects"] == 1
 
     # Distinct subjects stay distinct even if their sanitized forms coincide
     # (as in https://dandiarchive.org/dandiset/001702), with or without metadata
