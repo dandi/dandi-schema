@@ -488,7 +488,9 @@ _stats_type = Dict[str, _stats_var_type]
 def _get_samples(value: dict, stats: _stats_type, hierarchy: Any) -> _stats_type:
     if "sampleType" in value:
         sampletype = value["sampleType"]["name"]
-        obj = sanitize_value(value["identifier"])
+        obj = value["identifier"]
+        if sampletype != "tissuesample":
+            obj = sanitize_value(obj)
         if obj not in stats[sampletype]:
             stats[sampletype].append(obj)
     if "wasDerivedFrom" in value:
@@ -532,7 +534,7 @@ def _add_asset_to_stats(assetmeta: Dict[str, Any], stats: _stats_type) -> None:
                 if value["species"] not in stats["species"]:
                     stats["species"].append(value["species"])
             if value.get("identifier", None):
-                subject = sanitize_value(value["identifier"])
+                subject = value["identifier"]
                 if subject not in stats["subjects"]:
                     stats["subjects"].append(subject)
 
@@ -639,21 +641,20 @@ def _merge_data_standards(standards: List[dict]) -> List[dict]:
 
 
 def _count_distinct(stats: _stats_type, bucket: str) -> int:
-    """Pop `bucket` and ``filename_<bucket>`` from `stats` and count distinct values
+    """Count distinct metadata identifiers and unmatched filename labels.
 
-    ``stats[bucket]`` holds the distinct identifiers from the metadata (as
-    sanitized by `sanitize_value`) and ``stats["filename_" + bucket]`` the distinct
-    labels found in file names.  A label from a file name is counted only if it is
-    not merely a differently sanitized form of an identifier from the metadata,
-    i.e., if its `sanitize_label` form differs from theirs.  Otherwise values are
-    compared as they are, so e.g. ``5XFAD+_M1`` and ``5XFAD-_M1`` stay distinct
-    although their `sanitize_label` forms coincide.
+    Keep the original identifiers for counting. Legacy and BIDS spellings
+    are aliases for matching filenames only. Normalizing filenames to BIDS
+    labels would also merge distinct legacy labels like ``5XFAD+-M1`` and
+    ``5XFAD--M1`` when only one has participant metadata.
     """
     from_metadata = cast(list, stats.pop(bucket, []))
     from_filenames = cast(list, stats.pop(f"filename_{bucket}", []))
-    known = {sanitize_label(v) for v in from_metadata}
+    legacy = {sanitize_value(v) for v in from_metadata}
+    bids = {sanitize_label(v) for v in from_metadata}
     return len(from_metadata) + sum(
-        sanitize_label(v) not in known for v in from_filenames
+        label not in bids and sanitize_value(label) not in legacy
+        for label in from_filenames
     )
 
 

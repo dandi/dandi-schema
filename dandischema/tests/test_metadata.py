@@ -951,6 +951,18 @@ def _nwb_asset(path: str, *subject_ids: str) -> Dict[str, Any]:
 
 
 @pytest.mark.ai_generated
+@pytest.mark.parametrize("missing", [0, 1])
+def test_aggregate_partial_subject_metadata(missing: int) -> None:
+    # The two legacy labels in DANDI:001702 both normalize to 5XFAD++M1.
+    data = [
+        _nwb_asset("sub-5XFAD+-M1_ses-1.nwb", "5XFAD+_M1"),
+        _nwb_asset("sub-5XFAD--M1_ses-1.nwb", "5XFAD-_M1"),
+    ]
+    del data[missing]["wasAttributedTo"]
+    assert aggregate_assets_summary(data)["numberOfSubjects"] == 2
+
+
+@pytest.mark.ai_generated
 def test_aggregate_subjects_sanitized_names() -> None:
     # File name produced by an older dandi-cli, which kept "," (as in
     # https://dandiarchive.org/dandiset/000550): the same subject, counted once
@@ -968,6 +980,12 @@ def test_aggregate_subjects_sanitized_names() -> None:
         _nwb_asset("sub-fly+226/sub-fly+226_ses-2_ecephys.nwb", "fly_226"),
     ]
     assert aggregate_assets_summary(data)["numberOfSubjects"] == 1
+
+    # Either spelling still matches when just one file identifies the subject.
+    for missing in (0, 1):
+        partial = [asset.copy() for asset in data]
+        del partial[missing]["wasAttributedTo"]
+        assert aggregate_assets_summary(partial)["numberOfSubjects"] == 1
 
     # Distinct subjects stay distinct even if their sanitized forms coincide
     # (as in https://dandiarchive.org/dandiset/001702), with or without metadata
@@ -992,8 +1010,40 @@ def test_aggregate_subjects_sanitized_names() -> None:
         _nwb_asset("sub-fly-228/sub-fly-228_ses-1.nwb", "fly_228"),
     ]
     assert aggregate_assets_summary(data)["numberOfSubjects"] == 3
-    with pytest.raises(AssertionError):
-        aggregate_assets_summary(data[:1])
+    assert aggregate_assets_summary(data[:2])["numberOfSubjects"] == 2
+
+
+@pytest.mark.ai_generated
+def test_distinct_identifiers_with_shared_legacy_label() -> None:
+    data = [
+        _nwb_asset("sub-A-B_sample-T-1_ses-1.nwb", "A_B"),
+        _nwb_asset("sub-A+B_sample-T+1_ses-2.nwb", "A-B"),
+    ]
+    for asset, identifier in zip(data, ["T_1", "T-1"]):
+        asset["wasDerivedFrom"] = [
+            {
+                "schemaKey": "BioSample",
+                "identifier": identifier,
+                "sampleType": {"name": "tissuesample"},
+            }
+        ]
+    summary = aggregate_assets_summary(data)
+    assert summary["numberOfSubjects"] == 2
+    assert summary["numberOfSamples"] == 2
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("missing", [0, 1])
+def test_partial_sample_metadata(missing: int) -> None:
+    data = [_nwb_asset("sample-T+-1.nwb"), _nwb_asset("sample-T--1.nwb")]
+    data[1 - missing]["wasDerivedFrom"] = [
+        {
+            "schemaKey": "BioSample",
+            "identifier": ["T+_1", "T-_1"][1 - missing],
+            "sampleType": {"name": "tissuesample"},
+        }
+    ]
+    assert aggregate_assets_summary(data)["numberOfSamples"] == 2
 
 
 class TestGetJsonschemaValidator:
