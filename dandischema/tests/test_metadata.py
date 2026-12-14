@@ -1010,8 +1010,40 @@ def test_aggregate_subjects_sanitized_names() -> None:
         _nwb_asset("sub-fly-228/sub-fly-228_ses-1.nwb", "fly_228"),
     ]
     assert aggregate_assets_summary(data)["numberOfSubjects"] == 3
-    with pytest.raises(AssertionError):
-        aggregate_assets_summary(data[:1])
+    assert aggregate_assets_summary(data[:2])["numberOfSubjects"] == 2
+
+
+@pytest.mark.ai_generated
+def test_distinct_identifiers_with_shared_legacy_label() -> None:
+    data = [
+        _nwb_asset("sub-A-B_sample-T-1_ses-1.nwb", "A_B"),
+        _nwb_asset("sub-A+B_sample-T+1_ses-2.nwb", "A-B"),
+    ]
+    for asset, identifier in zip(data, ["T_1", "T-1"]):
+        asset["wasDerivedFrom"] = [
+            {
+                "schemaKey": "BioSample",
+                "identifier": identifier,
+                "sampleType": {"name": "tissuesample"},
+            }
+        ]
+    summary = aggregate_assets_summary(data)
+    assert summary["numberOfSubjects"] == 2
+    assert summary["numberOfSamples"] == 2
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("missing", [0, 1])
+def test_partial_sample_metadata(missing: int) -> None:
+    data = [_nwb_asset("sample-T+-1.nwb"), _nwb_asset("sample-T--1.nwb")]
+    data[1 - missing]["wasDerivedFrom"] = [
+        {
+            "schemaKey": "BioSample",
+            "identifier": ["T+_1", "T-_1"][1 - missing],
+            "sampleType": {"name": "tissuesample"},
+        }
+    ]
+    assert aggregate_assets_summary(data)["numberOfSamples"] == 2
 
 
 class TestGetJsonschemaValidator:

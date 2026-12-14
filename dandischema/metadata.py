@@ -488,7 +488,9 @@ _stats_type = Dict[str, _stats_var_type]
 def _get_samples(value: dict, stats: _stats_type, hierarchy: Any) -> _stats_type:
     if "sampleType" in value:
         sampletype = value["sampleType"]["name"]
-        obj = sanitize_value(value["identifier"])
+        obj = value["identifier"]
+        if sampletype != "tissuesample":
+            obj = sanitize_value(obj)
         if obj not in stats[sampletype]:
             stats[sampletype].append(obj)
     if "wasDerivedFrom" in value:
@@ -532,7 +534,7 @@ def _add_asset_to_stats(assetmeta: Dict[str, Any], stats: _stats_type) -> None:
                 if value["species"] not in stats["species"]:
                     stats["species"].append(value["species"])
             if value.get("identifier", None):
-                subject = sanitize_value(value["identifier"])
+                subject = value["identifier"]
                 if subject not in stats["subjects"]:
                     stats["subjects"].append(subject)
 
@@ -641,14 +643,14 @@ def _merge_data_standards(standards: List[dict]) -> List[dict]:
 def _count_distinct(stats: _stats_type, bucket: str) -> int:
     """Count distinct metadata identifiers and unmatched filename labels.
 
-    Metadata identifiers already use ``sanitize_value``. Apply the same legacy
-    rules to filenames, or match a new BIDS label directly. Converting both
-    sides to BIDS labels would merge distinct legacy labels such as
-    ``5XFAD+-M1`` and ``5XFAD--M1`` when only one has participant metadata.
+    Keep the original identifiers for counting. Legacy and BIDS spellings
+    are aliases for matching filenames only. Normalizing filenames to BIDS
+    labels would also merge distinct legacy labels like ``5XFAD+-M1`` and
+    ``5XFAD--M1`` when only one has participant metadata.
     """
     from_metadata = cast(list, stats.pop(bucket, []))
     from_filenames = cast(list, stats.pop(f"filename_{bucket}", []))
-    legacy = set(from_metadata)
+    legacy = {sanitize_value(v) for v in from_metadata}
     bids = {sanitize_label(v) for v in from_metadata}
     return len(from_metadata) + sum(
         label not in bids and sanitize_value(label) not in legacy
