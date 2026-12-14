@@ -746,6 +746,20 @@ def _bids_asset(path: str, size: int = 1) -> Dict[str, Any]:
 
 
 @pytest.mark.ai_generated
+def test_aggregate_multiple_subjects_in_one_file() -> None:
+    asset = _bids_asset("recording.nwb")
+    asset["wasAttributedTo"] = [
+        {"schemaKey": "Participant", "identifier": "A"},
+        {"schemaKey": "Participant", "identifier": "B"},
+    ]
+
+    summary = aggregate_assets_summary([asset])
+
+    assert summary["numberOfFiles"] == 1
+    assert summary["numberOfSubjects"] == 2
+
+
+@pytest.mark.ai_generated
 def test_aggregate_number_of_sessions() -> None:
     # Same subject, two sessions (session token only in filename)
     data = [

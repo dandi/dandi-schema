@@ -643,9 +643,8 @@ def aggregate_assets_summary(metadata: Iterable[Dict[str, Any]]) -> dict:
     stats["numberOfFiles"] = stats.get("numberOfFiles", 0)
     stats["numberOfSubjects"] = len(stats.pop("subjects", [])) or None
     if stats["numberOfSubjects"]:
-        # Must not happen. If does -- a bug in software
+        # A single recording can include multiple subjects.
         assert stats["numberOfFiles"]
-        assert stats["numberOfSubjects"] <= stats["numberOfFiles"]
     stats["numberOfSamples"] = (
         len(stats.pop("tissuesample", [])) + len(stats.pop("slice", []))
     ) or None
