@@ -459,6 +459,13 @@ def migrate(
         if "schemaKey" not in obj_migrated:
             obj_migrated["schemaKey"] = "Dandiset"
 
+    if obj_ver_tuple < version2tuple("0.7.1") <= target_ver_tuple:
+        # Only published versions are to have these, but dandi-archive left them
+        # in drafts (dandi-archive#2638), which then get taken for published
+        if obj_migrated.get("version") == "draft":
+            for field in ("datePublished", "publishedBy", "doi", "releaseNotes"):
+                obj_migrated.pop(field, None)
+
     # Always update schemaVersion when migrating
     obj_migrated["schemaVersion"] = to_version
     return obj_migrated

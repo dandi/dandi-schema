@@ -498,6 +498,21 @@ def test_dandimeta_1() -> None:
     )
     meta_dict["assetsSummary"].update(**{"numberOfBytes": 1, "numberOfFiles": 1})
 
+    # files alone do not make it publishable: there must be subjects as well
+    for no_subjects in ({}, {"numberOfSubjects": None}, {"numberOfSubjects": 0}):
+        meta_dict["assetsSummary"].pop("numberOfSubjects", None)
+        meta_dict["assetsSummary"].update(no_subjects)
+        Dandiset(**{**meta_dict, "version": "draft"})
+        with pytest.raises(ValidationError) as exc:
+            PublishedDandiset(**meta_dict)
+        assert [(e["loc"], e["msg"]) for e in exc.value.errors()] == [
+            (
+                ("assetsSummary",),
+                "Value error, A Dandiset containing no subjects is not publishable",
+            )
+        ]
+    meta_dict["assetsSummary"]["numberOfSubjects"] = 1
+
     # Test that releaseNotes is optional (can be omitted)
     dandiset_without_notes = PublishedDandiset(**meta_dict)
     assert dandiset_without_notes.releaseNotes is None
