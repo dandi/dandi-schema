@@ -184,6 +184,7 @@
     "schemaKey": "AssetsSummary",
     "numberOfBytes": 10,
     "numberOfFiles": 1,
+    "numberOfSubjects": 1,
     "dataStandard": [
       {
         "schemaKey": "StandardsType",
