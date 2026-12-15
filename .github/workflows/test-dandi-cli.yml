@@ -35,11 +35,11 @@ jobs:
           - normal
         include:
           - os: ubuntu-latest
-            python: '3.10'
+            python: '3.11'
             mode: dandi-devel
             version: master
           - os: ubuntu-latest
-            python: '3.10'
+            python: '3.11'
             mode: dandi-devel
             version: release
         exclude:
