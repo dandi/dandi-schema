@@ -534,10 +534,18 @@ def test_migrate_strips_publication_fields_from_draft(from_version: str) -> None
         **published,
         "schemaVersion": DANDI_SCHEMA_VERSION,
     }
-    assert migrate({**published, "version": "draft"}, skip_validation=True) == {
+    draft = {**published, "version": "draft"}
+    assert migrate(draft, skip_validation=True) == {
         **kept,
         "schemaVersion": DANDI_SCHEMA_VERSION,
         "version": "draft",
+    }
+    assert draft == {**published, "version": "draft"}  # the input is left as is
+    # not known to be a draft
+    del draft["version"]
+    assert migrate(draft, skip_validation=True) == {
+        **draft,
+        "schemaVersion": DANDI_SCHEMA_VERSION,
     }
 
 
