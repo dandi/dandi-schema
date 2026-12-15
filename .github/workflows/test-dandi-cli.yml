@@ -35,18 +35,18 @@ jobs:
           - normal
         include:
           - os: ubuntu-latest
-            python: 3.9
+            python: '3.10'
             mode: dandi-devel
             version: master
           - os: ubuntu-latest
-            python: 3.9
+            python: '3.10'
             mode: dandi-devel
             version: release
         exclude:
           # Temporarily disabled due to h5py/hdf5 dependency issue
           # See <https://github.com/dandi/dandi-cli/pull/315>
           - os: windows-latest
-            python: 3.9
+            python: '3.10'
     steps:
       - name: Set up Python ${{ matrix.python }}
         uses: actions/setup-python@v6
