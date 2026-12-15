@@ -209,6 +209,7 @@ def metadata_basic() -> Dict[str, Any]:
             "schemaKey": "AssetsSummary",
             "numberOfBytes": 10,
             "numberOfFiles": 1,
+            "numberOfSubjects": 1,
             "dataStandard": [{"schemaKey": "StandardsType", "name": "NWB"}],
             "approach": [{"schemaKey": "ApproachType", "name": "electrophysiology"}],
             "measurementTechnique": [

@@ -436,6 +436,13 @@ def migrate(
 
     obj_migrated = deepcopy(obj)
 
+    # Only published versions are to have these, but dandi-archive left them in
+    # drafts (dandi-archive#2638), which then get taken for published.  Done for
+    # any version, as it is not a change of the schema.
+    if obj_migrated.get("version") == "draft":
+        for field in ("datePublished", "publishedBy", "doi", "releaseNotes"):
+            obj_migrated.pop(field, None)
+
     if obj_ver_tuple == target_ver_tuple:
         return obj_migrated
 

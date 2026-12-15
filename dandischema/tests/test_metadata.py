@@ -509,6 +509,38 @@ def test_migrate_schemaversion_update() -> None:
     )
 
 
+@pytest.mark.ai_generated
+@pytest.mark.parametrize("from_version", ["0.6.4", DANDI_SCHEMA_VERSION])
+def test_migrate_strips_publication_fields_from_draft(from_version: str) -> None:
+    """
+    Drafts were left with the fields of the published version by dandi-archive
+    (dandi-archive#2638); published versions keep them.
+    """
+    kept = {
+        "schemaKey": "Dandiset",
+        "identifier": "DANDI:000000",
+        "citation": "Last, first (2021). Test citation.",
+    }
+    published = {
+        **kept,
+        "schemaVersion": from_version,
+        "version": "0.210831.2033",
+        "datePublished": "2021-08-31T20:33:00+00:00",
+        "publishedBy": {"schemaKey": "PublishActivity"},
+        "doi": "10.80507/dandi.123456/0.123456.1234",
+        "releaseNotes": "Initial release",
+    }
+    assert migrate(published, skip_validation=True) == {
+        **published,
+        "schemaVersion": DANDI_SCHEMA_VERSION,
+    }
+    assert migrate({**published, "version": "draft"}, skip_validation=True) == {
+        **kept,
+        "schemaVersion": DANDI_SCHEMA_VERSION,
+        "version": "draft",
+    }
+
+
 @pytest.mark.parametrize(
     "files, summary",
     [
