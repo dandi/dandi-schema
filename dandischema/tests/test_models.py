@@ -499,9 +499,9 @@ def test_dandimeta_1() -> None:
     meta_dict["assetsSummary"].update(**{"numberOfBytes": 1, "numberOfFiles": 1})
 
     # files alone do not make it publishable: there must be subjects as well
-    for no_subjects in ({}, {"numberOfSubjects": None}, {"numberOfSubjects": 0}):
+    for num_subjects in ({}, {"numberOfSubjects": None}, {"numberOfSubjects": 0}):
         meta_dict["assetsSummary"].pop("numberOfSubjects", None)
-        meta_dict["assetsSummary"].update(no_subjects)
+        meta_dict["assetsSummary"].update(num_subjects)
         Dandiset(**{**meta_dict, "version": "draft"})
         with pytest.raises(ValidationError) as exc:
             PublishedDandiset(**meta_dict)
