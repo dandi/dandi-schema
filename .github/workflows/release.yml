@@ -4,7 +4,10 @@ on:
   # ATM, this is the closest trigger to a PR merging
   push:
     branches:
-      - master
+      # This is the copy of the workflow for hot-fix releases from maint*
+      # branches, which auto makes relative to the latest tag in the branch
+      # (see versionBranches in .autorc).  master has its own.
+      - maint
   workflow_dispatch:
 
 env:
@@ -63,7 +66,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: 3.9
+          python-version: '3.10'
 
       - name: Install dandischema
         run: python -m pip install .

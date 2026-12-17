@@ -345,6 +345,10 @@ def migrate(
     """
     Migrate a Dandiset metadata instance to a newer DANDI schema version
 
+    Regardless of the versions, the publication fields (`datePublished`,
+    `publishedBy`, `doi`, `releaseNotes`) are removed from the metadata of a
+    draft version.
+
     :param obj: The Dandiset metadata instance to migrate
     :param to_version: The target DANDI schema version to migrate to
     :param skip_validation: If True, the given instance will not be validated before
@@ -435,6 +439,13 @@ def migrate(
         _validate_obj_json(obj, _get_jsonschema_validator(obj_ver, "Dandiset"))
 
     obj_migrated = deepcopy(obj)
+
+    # Only published versions are to have these, but dandi-archive left them in
+    # drafts (dandi-archive#2638), which then get taken for published.  Done for
+    # any version, as it is not a change of the schema.
+    if obj_migrated.get("version") == "draft":
+        for field in ("datePublished", "publishedBy", "doi", "releaseNotes"):
+            obj_migrated.pop(field, None)
 
     if obj_ver_tuple == target_ver_tuple:
         return obj_migrated

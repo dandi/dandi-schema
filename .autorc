@@ -1,5 +1,6 @@
 {
     "baseBranch": "master",
+    "versionBranches": "maint",
     "author": "DANDI Bot <team@dandiarchive.org>",
     "noVersionPrefix": true,
     "plugins": [

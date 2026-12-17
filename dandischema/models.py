@@ -1938,6 +1938,8 @@ class PublishedDandiset(Dandiset, Publishable):
             raise ValueError(
                 "A Dandiset containing no files or zero bytes is not publishable"
             )
+        if not values.numberOfSubjects:
+            raise ValueError("A Dandiset containing no subjects is not publishable")
         return values
 
     @field_validator("url")
