@@ -28,7 +28,9 @@ classifiers = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "fasteners>=0.19",
     "jsonschema[format]",
+    "platformdirs>=4.1",
     "packaging>=14.0",
     "pydantic-settings",
     "pydantic[email]~=2.4",
@@ -109,6 +111,10 @@ warn_return_any = true
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
 exclude = ['^dandischema/_version\.py$']
+
+[[tool.mypy.overrides]]
+module = "fasteners"
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "dandischema._version"
