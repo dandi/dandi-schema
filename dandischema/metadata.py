@@ -1,14 +1,14 @@
 from copy import deepcopy
 from enum import Enum
-from functools import cache
+from functools import cache, lru_cache
 from inspect import isclass
 import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, TypeVar, Union, cast, get_args
 
+from jsonschema.exceptions import SchemaError
 from jsonschema.protocols import Validator as JsonschemaValidator
 import pydantic
-import requests
 
 from .consts import (
     ALLOWED_INPUT_SCHEMAS,
@@ -18,11 +18,11 @@ from .consts import (
 )
 from .exceptions import PydanticValidationError
 from . import models
+from .resources import RemoteResource
 from .utils import (
     TransitionalGenerateJsonSchema,
     _ensure_newline,
     dandi_jsonschema_validator,
-    json_object_adapter,
     sanitize_value,
     strip_top_level_optional,
     validate_json,
@@ -174,7 +174,7 @@ def _get_jsonschema_validator(
     :param schema_key: The schema key that identifies the specific DANDI schema
     :return: The jsonschema validator appropriate for validating instances against the
         specific DANDI schema
-    :raises ValueError: If the provided schema version is among the allowed versions,
+    :raises ValueError: If the provided schema version is not among the allowed versions,
         `ALLOWED_VALIDATION_SCHEMAS`
     :raises ValueError: If the provided schema key is not among the keys in `SCHEMA_MAP`
     :raises requests.HTTPError: If the schema cannot be fetched from the `dandi/schema`
@@ -196,24 +196,33 @@ def _get_jsonschema_validator(
         f"https://raw.githubusercontent.com/dandi/schema/"
         f"master/releases/{schema_version}/{SCHEMA_MAP[schema_key]}"
     )
-    r = requests.get(schema_url)
-    r.raise_for_status()
-    schema = r.json()
 
-    # Validate that the retrieved schema is a valid JSON object, i.e., a dictionary
-    # This step is needed because the `jsonschema` package requires the schema to be a
-    # `Mapping[str, Any]` object
+    # Construct a real validator before persisting a release. Retain this
+    # result only for the duration of the load, including a possible retry.
+    @lru_cache(maxsize=1)
+    def build(data: bytes) -> JsonschemaValidator:
+        schema = json.loads(data)
+        if not isinstance(schema, dict):
+            raise ValueError(
+                f"The JSON schema at {schema_url} is not a valid JSON object"
+            )
+        try:
+            properties = schema["properties"]
+            version = properties["schemaVersion"]["default"]
+            model = properties["schemaKey"]["default"]
+            if version != schema_version or (
+                model != schema_key.removeprefix("Published")
+            ):
+                raise ValueError(f"Unexpected schema release or model at {schema_url}")
+            return dandi_jsonschema_validator(schema)
+        except (KeyError, TypeError, AttributeError, SchemaError) as exc:
+            raise ValueError(f"Invalid JSON schema at {schema_url}") from exc
+
+    resource = RemoteResource(schema_url, key="released-schema-v1", validate=build)
     try:
-        json_object_adapter.validate_python(schema)
-    except pydantic.ValidationError as e:
-        msg = (
-            f"The JSON schema at {schema_url} is not a valid JSON object. "
-            f"Received: {schema}"
-        )
-        raise RuntimeError(msg) from e
-
-    # Create a jsonschema validator for the schema
-    return dandi_jsonschema_validator(schema)
+        return build(resource.load().data)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)) from exc
 
 
 @cache

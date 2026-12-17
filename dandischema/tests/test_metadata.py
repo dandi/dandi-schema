@@ -1,12 +1,13 @@
 from hashlib import md5, sha256
+from io import BytesIO
 import json
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Set
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-from jsonschema.protocols import Validator as JsonschemaValidator
 from pydantic import BaseModel
 import pytest
+from requests import Response
 
 from dandischema.models import (
     Asset,
@@ -971,72 +972,77 @@ class TestGetJsonschemaValidator:
         with pytest.raises(ValueError, match=expected_error_msg):
             _get_jsonschema_validator(schema_version, schema_key)
 
-    def test_valid_schema(self) -> None:
-        """
-        Test the valid case:
-          - requests.get() is patched directly using patch("requests.get")
-          - The returned JSON is a valid dict
-          - The resulting validator is produced via dandi_jsonschema_validator
-        """
-        valid_version = "0.6.0"
-        valid_key = "Dandiset"
-        expected_url = (
-            f"https://raw.githubusercontent.com/dandi/schema/master/releases/"
-            f"{valid_version}/dandiset.json"
-        )
-        dummy_validator = MagicMock(spec=JsonschemaValidator)
-        valid_schema = {"type": "object"}
+    @pytest.mark.ai_generated
+    def test_valid_schema(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A new process can validate against a release without downloading it again."""
+        monkeypatch.setenv("DANDI_RESOURCE_CACHE", str(tmp_path))
+        monkeypatch.delenv("DANDI_RESOURCE_OFFLINE", raising=False)
+        schema = {
+            "type": "object",
+            "properties": {
+                "schemaVersion": {"default": "0.6.0"},
+                "schemaKey": {"default": "Dandiset"},
+            },
+            "required": ["name"],
+        }
+        response = Response()
+        response.status_code = 200
+        response.raw = BytesIO(json.dumps(schema).encode())
+        with patch("requests.get", return_value=response) as get:
+            for offline in ("0", "1"):
+                monkeypatch.setenv("DANDI_RESOURCE_OFFLINE", offline)
+                _get_jsonschema_validator.cache_clear()
+                validator = _get_jsonschema_validator("0.6.0", "Dandiset")
+                assert validator.is_valid({"name": "Example"})
+                assert not validator.is_valid({})
+            get.assert_called_once()
+            assert get.call_args.args[0].endswith("/releases/0.6.0/dandiset.json")
+        _get_jsonschema_validator.cache_clear()
 
-        with (
-            patch("requests.get") as mock_get,
-            patch(
-                "dandischema.metadata.dandi_jsonschema_validator",
-                return_value=dummy_validator,
-            ) as mock_validator,
-        ):
-            mock_response = MagicMock()
-            mock_response.raise_for_status.return_value = None
-            mock_response.json.return_value = valid_schema
-            mock_get.return_value = mock_response
-
-            # Clear the cache to avoid interference from previous calls
+    @pytest.mark.ai_generated
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            [],
+            {"properties": {"schemaVersion": {"default": "0.6.0"}}},
+            {
+                "properties": {
+                    "schemaVersion": {"default": "0.5.2"},
+                    "schemaKey": {"default": "Dandiset"},
+                }
+            },
+            {
+                "properties": {
+                    "schemaVersion": {"default": "0.6.0"},
+                    "schemaKey": {"default": "Asset"},
+                }
+            },
+            {
+                "properties": {
+                    "schemaVersion": {"default": "0.6.0"},
+                    "schemaKey": {"default": "Dandiset"},
+                },
+                "type": "unknown",
+            },
+        ],
+    )
+    def test_invalid_release_is_not_cached(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: object
+    ) -> None:
+        monkeypatch.setenv("DANDI_RESOURCE_CACHE", str(tmp_path))
+        monkeypatch.delenv("DANDI_RESOURCE_OFFLINE", raising=False)
+        response = Response()
+        response.status_code = 200
+        response.raw = BytesIO(json.dumps(invalid).encode())
+        with patch("requests.get", return_value=response):
             _get_jsonschema_validator.cache_clear()
-            result = _get_jsonschema_validator(valid_version, valid_key)
-
-            mock_get.assert_called_once_with(expected_url)
-            mock_response.raise_for_status.assert_called_once()
-            mock_response.json.assert_called_once()
-            mock_validator.assert_called_once_with(valid_schema)
-            assert result is dummy_validator
-
-    def test_invalid_json_schema_raises_runtime_error(self) -> None:
-        """
-        Test that if the fetched schema is not a valid JSON object,
-        then _get_jsonschema_validator() raises a RuntimeError.
-        """
-        valid_version = "0.6.0"
-        valid_key = "Dandiset"
-        expected_url = (
-            f"https://raw.githubusercontent.com/dandi/schema/master/releases/"
-            f"{valid_version}/dandiset.json"
-        )
-        # Return a list (instead of a dict) to trigger a ValidationError in json_object_adapter
-        invalid_schema = {4: 2}
-
-        with patch("requests.get") as mock_get:
-            mock_response = MagicMock()
-            mock_response.raise_for_status.return_value = None
-            mock_response.json.return_value = invalid_schema
-            mock_get.return_value = mock_response
-
-            # Clear the cache to avoid interference from previous calls
-            _get_jsonschema_validator.cache_clear()
-            with pytest.raises(RuntimeError, match="not a valid JSON object"):
-                _get_jsonschema_validator(valid_version, valid_key)
-
-            mock_get.assert_called_once_with(expected_url)
-            mock_response.raise_for_status.assert_called_once()
-            mock_response.json.assert_called_once()
+            with pytest.raises(RuntimeError):
+                _get_jsonschema_validator("0.6.0", "Dandiset")
+        monkeypatch.setenv("DANDI_RESOURCE_OFFLINE", "1")
+        with pytest.raises(FileNotFoundError):
+            _get_jsonschema_validator("0.6.0", "Dandiset")
 
 
 class TestGetJsonschemaValidatorLocal:
