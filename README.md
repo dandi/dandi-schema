@@ -34,6 +34,13 @@ Important files in this repository include:
 - [metadata.py](./dandischema/metadata.py) - contains functions for validating, migrating, and aggregating metadata
 - [datacite package](./dandischema/datacite) - contains functions for converting Dandiset metadata to DataCite metadata
 
+## Validating with an older schema
+
+The first validation against a supported historical release downloads its JSON schema.
+Subsequent processes can reuse the saved copy.
+Set `DANDI_RESOURCE_OFFLINE=1` to require a local copy and `DANDI_RESOURCE_CACHE` to choose its directory.
+See [Sharing public reference data](RESOURCE_CACHE.md) for the cache format, refresh policies and failure behavior.
+
 ## Customization with Vendor Information
 
 The DANDI metadata models defined in this library can be customized with vendor-specific information.
