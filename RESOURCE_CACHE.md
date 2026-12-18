@@ -29,8 +29,14 @@ def lookup(url: str, bundled: Path, version: str):
 
 The caller must handle an unknown version even after an update.
 The `accept` callback decides when another lookup is worthwhile.
-Only `validate` decides whether the data is safe to use.
+Raise `ValueError` inside `validate` to reject a copy.
+The helper ignores the return value, so returning `False` accepts the copy.
 Production code should check every field it consumes.
+
+The helper tries the bundle first.
+If it already answers the question, a newer file on disk cannot override that answer.
+To distribute corrections, update the bundle or choose an explicit refresh policy.
+For derived data, include any upstream release identifier you need in the transformed bytes.
 
 ## Choosing a refresh policy
 
@@ -45,6 +51,11 @@ Production code should check every field it consumes.
   Bound the input inside the transform.
   The helper limits the resulting bytes to `max_bytes` (16 MiB by default).
   Change the cache key when changing the representation.
+
+Historical DANDI validators treat files under `dandi/schema` at `master/releases/<version>` as immutable once downloaded.
+They check the model, schema version and JSON Schema validity before caching.
+The local checksum detects corruption, but it cannot establish that an upstream release has never changed.
+If a release is corrected in place, use an empty cache directory and restart the process to retrieve it again.
 
 The returned snapshot records the URL, HTTP validators, origin, fetch time and check time.
 A failed refresh returns the last valid download or bundled copy with `stale=True`.
