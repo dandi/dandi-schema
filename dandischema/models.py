@@ -1256,6 +1256,71 @@ class AssetsSummary(DandiBaseModel):
     }
 
 
+class ValidatorVersions(DandiBaseModel):
+    """Exact versions of the validators that together identify a content validation
+
+    Each version is a plain ``MAJOR.MINOR.PATCH`` release, as installed in the
+    validation environment.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    dandi: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="dandi-cli version",
+        description="Exact version of dandi-cli, which runs the validators and "
+        "checks the DANDI layout.",
+        json_schema_extra={"readOnly": True},
+    )
+    dandischema: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="dandischema version",
+        description="Exact version of the dandischema package.",
+        json_schema_extra={"readOnly": True},
+    )
+    nwbinspector: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="NWB Inspector version",
+        description="Exact version of the NWB Inspector.",
+        json_schema_extra={"readOnly": True},
+    )
+    pynwb: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="PyNWB version",
+        description="Exact version of PyNWB.",
+        json_schema_extra={"readOnly": True},
+    )
+    hdmf: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="HDMF version",
+        description="Exact version of HDMF, which PyNWB validation runs on.",
+        json_schema_extra={"readOnly": True},
+    )
+    bidsValidatorDeno: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="BIDS validator version",
+        description="Exact version of bids-validator-deno.",
+        json_schema_extra={"readOnly": True},
+    )
+    schemaKey: Literal["ValidatorVersions"] = Field(
+        "ValidatorVersions", validate_default=True, json_schema_extra={"readOnly": True}
+    )
+
+    _ldmeta = {
+        "rdfs:subClassOf": ["prov:Entity"],
+        "nskey": DANDI_NSKEY,
+    }
+
+    def __str__(self) -> str:
+        validators = [
+            name
+            for name in type(self).model_fields
+            if name not in DandiBaseModel.model_fields
+        ]
+        versions = ", ".join(f"{name}=={getattr(self, name)}" for name in validators)
+        return versions
+
+
 class Equipment(DandiBaseModel):
     identifier: Optional[Identifier] = Field(
         None, json_schema_extra={"nskey": "schema"}
@@ -1811,6 +1876,29 @@ class Dandiset(CommonModel):
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
 
+    # Set at time of Dandiset creation; draft versions updated periodically across the archive
+    validationRequiredVersions: Optional[ValidatorVersions] = Field(
+        None,
+        title="Validator versions required for content validation",
+        description="Exact validator versions whose validation of this version's contents "
+        "determines whether it can be published. Unset if content validation is not required.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    contentValidationCompleted: bool = Field(
+        False,
+        title="Content validation completed",
+        description="Whether a validation record for this version's contents with exactly "
+        "validationRequiredVersions has completed.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    contentValidationPassed: bool = Field(
+        False,
+        title="Content validation passed",
+        description="Whether the completed validation record for this version's contents "
+        "found no errors.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+
     wasGeneratedBy: Optional[list[Project]] = Field(  # type: ignore[assignment]
         None,
         title="Associated projects",
@@ -1827,6 +1915,25 @@ class Dandiset(CommonModel):
         "rdfs:label": "Information about the dataset",
         "nskey": DANDI_NSKEY,
     }
+
+    @model_validator(mode="after")
+    def check_content_validation(self) -> Self:
+        """Enforce coherence of the content validation fields.
+
+        A validation can pass only once it has completed, and it can complete
+        only with the validator versions it was required to use.
+        """
+        if self.contentValidationPassed and not self.contentValidationCompleted:
+            raise ValueError(
+                "contentValidationPassed cannot be true unless "
+                "contentValidationCompleted is true"
+            )
+        if self.contentValidationCompleted and self.validationRequiredVersions is None:
+            raise ValueError(
+                "contentValidationCompleted cannot be true unless "
+                "validationRequiredVersions is set"
+            )
+        return self
 
     @model_validator(mode="after")
     def check_publication_status(self) -> Self:
@@ -1877,6 +1984,21 @@ class Dandiset(CommonModel):
                 err(
                     "assetsSummary",
                     "A Dandiset containing no files or zero bytes is not publishable",
+                )
+            requires_validation = self.validationRequiredVersions is not None
+            if requires_validation and not self.contentValidationCompleted:
+                err(
+                    "contentValidationCompleted",
+                    f"contentValidationCompleted is false: content validation with "
+                    f"{self.validationRequiredVersions} has not completed for the "
+                    f"current files, and it must pass before publishing",
+                )
+            elif requires_validation and not self.contentValidationPassed:
+                err(
+                    "contentValidationPassed",
+                    f"contentValidationPassed is false: content validation with "
+                    f"{self.validationRequiredVersions} found errors, and it must "
+                    f"pass before publishing",
                 )
             if self.doi is None:
                 if _INSTANCE_CONFIG.doi_prefix is None:

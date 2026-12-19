@@ -453,6 +453,15 @@ def migrate(
     LOSSY_DOWNGRADES = [
         # version added, fields to remove
         ("0.8.1", ["dataStandard"]),  # per-asset dataStandard
+        # Dandiset content validation, set by the archive
+        (
+            "0.8.1",
+            [
+                "validationRequiredVersions",
+                "contentValidationCompleted",
+                "contentValidationPassed",
+            ],
+        ),
     ]
     for ver_added, fields in LOSSY_DOWNGRADES:
         if to_version_tuple < version2tuple(ver_added) <= obj_version_tuple:
