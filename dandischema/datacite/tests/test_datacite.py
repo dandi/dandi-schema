@@ -32,6 +32,20 @@ from .. import _get_datacite_schema, _licenses_to_rights_list, to_datacite
 
 _INSTANCE_CONFIG = get_instance_config()
 
+_EXPECTED_PUBLISHER: dict[str, str] = {
+    "name": f"{_INSTANCE_CONFIG.instance_name} Archive",
+    "lang": "en",
+}
+if _INSTANCE_CONFIG.instance_identifier:
+    _EXPECTED_PUBLISHER.update(
+        {
+            "publisherIdentifier": f"https://scicrunch.org/resolver/"
+            f"{_INSTANCE_CONFIG.instance_identifier}",
+            "publisherIdentifierScheme": "RRID",
+            "schemeUri": "https://scicrunch.org/resolver/",
+        }
+    )
+
 
 class TestLicensesToRightsList:
     """
@@ -270,7 +284,6 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
 
 
 @pytest.mark.flaky(reruns=5, reruns_delay=5, only_rerun="HTTPError")
-@skipif_no_network
 @pytest.mark.parametrize(
     "additional_meta, datacite_checks",
     [
@@ -284,17 +297,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                     1,
                     {"description": "testing", "descriptionType": "Abstract"},
                 ),
-                "publisher": (
-                    None,
-                    {
-                        "name": f"{_INSTANCE_CONFIG.instance_name} Archive",
-                        "publisherIdentifier": f"https://scicrunch.org/resolver/"
-                        f"{_INSTANCE_CONFIG.instance_identifier}",
-                        "publisherIdentifierScheme": "RRID",
-                        "schemeUri": "https://scicrunch.org/resolver/",
-                        "lang": "en",
-                    },
-                ),
+                "publisher": (None, _EXPECTED_PUBLISHER),
                 "rightsList": (
                     1,
                     {"rightsIdentifierScheme": "SPDX", "rightsIdentifier": "CC-BY-4.0"},
@@ -305,7 +308,10 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ),
             },
         ),
-        # additional contributor with dandi:Author, and one without roleName
+        # additional contributor with dcite:Author, and one without roleName
+        # All three have includeInCitation=True (Person default), so all are creators.
+        # A_last also has ContactPerson role, so appears in contributors too.
+        # C_last has no roleName, so only appears in creators.
         (
             {
                 "contributor": [
@@ -327,9 +333,12 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "B_last, B_first"}),
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first", "C_last, C_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "contributors": (
-                    2,
+                    1,
                     {"name": "A_last, A_first", "contributorType": "ContactPerson"},
                 ),
             },
@@ -352,7 +361,12 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (1, {"funderName": "B_last, B_first"}),
             },
         ),
@@ -375,7 +389,12 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (
                     1,
                     {
@@ -405,7 +424,12 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ],
             },
             {
-                "creators": (1, {"name": "A_last, A_first"}),
+                # B is in the citation (includeInCitation defaults to True for
+                # a Person), hence is also a creator
+                "creators": (
+                    ["A_last, A_first", "B_last, B_first"],
+                    {"name": "A_last, A_first"},
+                ),
                 "fundingReferences": (
                     1,
                     {
@@ -441,7 +465,7 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
             },
             {
                 "creators": (
-                    1,
+                    2,
                     {
                         "name": "A_last, A_first",
                         "nameIdentifiers": [
@@ -494,10 +518,155 @@ def test_datacite(dandi_id: str, schema: Any) -> None:
                 ),
             },
         ),
+        # Organization with includeInCitation=True becomes a creator even without
+        # dcite:Author role (mirrors dandiset 000020: Allen Institute for Brain Science)
+        pytest.param(
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "roleName": [],
+                        "includeInCitation": True,
+                        "schemaKey": "Organization",
+                    },
+                ],
+            },
+            {
+                "creators": (
+                    ["Allen Institute for Brain Science"],
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "nameType": "Organizational",
+                    },
+                ),
+                "contributors": (
+                    1,
+                    {"name": "A_last, A_first", "contributorType": "ContactPerson"},
+                ),
+            },
+            marks=pytest.mark.ai_generated,
+        ),
+        # Person with includeInCitation=False and no dcite:Author role
+        # should NOT be a creator, only a contributor
+        pytest.param(
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:Author")],
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "B_last, B_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                ],
+            },
+            {
+                "creators": (1, {"name": "A_last, A_first"}),
+                "contributors": (
+                    1,
+                    {"name": "B_last, B_first", "contributorType": "ContactPerson"},
+                ),
+            },
+            marks=pytest.mark.ai_generated,
+        ),
+        # Funder which is to be included in the citation is also a creator
+        # (but not a contributor), whereas one which is not is only a funder
+        pytest.param(
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "roleName": [RoleType("dcite:Funder")],
+                        "includeInCitation": True,
+                        "schemaKey": "Organization",
+                    },
+                    {
+                        "name": "National Institute of Mental Health",
+                        "roleName": [RoleType("dcite:Funder")],
+                        "schemaKey": "Organization",
+                    },
+                ],
+            },
+            {
+                "creators": (
+                    ["Allen Institute for Brain Science"],
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "nameType": "Organizational",
+                    },
+                ),
+                "contributors": (
+                    1,
+                    {"name": "A_last, A_first", "contributorType": "ContactPerson"},
+                ),
+                "fundingReferences": (
+                    2,
+                    {"funderName": "Allen Institute for Brain Science"},
+                ),
+            },
+            marks=pytest.mark.ai_generated,
+        ),
+        # dcite:Author stays a creator (and nothing else) even if excluded from
+        # the citation, as e.g. an Organization is by default
+        pytest.param(
+            {
+                "contributor": [
+                    {
+                        "name": "A_last, A_first",
+                        "roleName": [RoleType("dcite:ContactPerson")],
+                        "email": "nemo@example.com",
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "B_last, B_first",
+                        "roleName": [RoleType("dcite:Author")],
+                        "includeInCitation": False,
+                        "schemaKey": "Person",
+                    },
+                    {
+                        "name": "Allen Institute for Brain Science",
+                        "roleName": [RoleType("dcite:Author")],
+                        "schemaKey": "Organization",
+                    },
+                ],
+            },
+            {
+                "creators": (
+                    [
+                        "A_last, A_first",
+                        "B_last, B_first",
+                        "Allen Institute for Brain Science",
+                    ],
+                    {"name": "A_last, A_first"},
+                ),
+                "contributors": (
+                    ["A_last, A_first"],
+                    {"contributorType": "ContactPerson"},
+                ),
+            },
+            marks=pytest.mark.ai_generated,
+        ),
     ],
 )
-@skipif_no_datacite_auth
-@skipif_no_doi_prefix
 def test_dandimeta_datacite(
     schema: Any,
     metadata_basic: Dict[str, Any],
@@ -505,18 +674,22 @@ def test_dandimeta_datacite(
     datacite_checks: Dict[str, Any],
 ) -> None:
     """
-    checking datacite objects for specific metadata dictionaries,
-    posting datacite object and checking the status code
-    """
+    Checking datacite objects for specific metadata dictionaries.
 
-    assert DOI_PREFIX is not None
+    Validates locally (schema + field checks) without needing datacite auth.
+    Posts to datacite only when network, credentials and a DOI prefix are
+    available.
+
+    Each check is ``(length, fields)``: the expected length of the list (or,
+    instead, the list of expected names of its elements) and the fields
+    expected in its first element.  For a non-list attribute the length is
+    ``None``.
+    """
 
     dandi_id = metadata_basic["identifier"]
     dandi_id_noprefix = dandi_id.split(":")[1]
 
-    metadata_basic.update(
-        basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix, prefix=DOI_PREFIX)
-    )
+    metadata_basic.update(basic_publishmeta(INSTANCE_NAME, dandi_id=dandi_id_noprefix))
     metadata_basic.update(additional_meta)
 
     # creating and validating datacite objects
@@ -530,8 +703,11 @@ def test_dandimeta_datacite(
     for key, el in datacite_checks.items():
         el_len, el_flds = el
         if el_len:
-            # checking length and some fields from the first element
-            assert len(attr[key]) == el_len
+            # checking length (or all names) and some fields from the first element
+            if isinstance(el_len, list):
+                assert [a["name"] for a in attr[key]] == el_len
+            else:
+                assert len(attr[key]) == el_len
             for k, v in el_flds.items():
                 assert attr[key][0][k] == v
         else:
@@ -541,8 +717,14 @@ def test_dandimeta_datacite(
             else:
                 assert attr[key] == el_flds
 
-    # trying to post to datacite
-    datacite_post(datacite, metadata_basic["doi"])
+    # posting to datacite requires network, auth credentials and a DOI prefix
+    if (
+        not os.getenv("DANDI_TESTS_NONETWORK")
+        and os.getenv("DATACITE_DEV_LOGIN")
+        and os.getenv("DATACITE_DEV_PASSWORD")
+        and DOI_PREFIX is not None
+    ):
+        datacite_post(datacite, metadata_basic["doi"])
 
 
 @skipif_no_doi_prefix
