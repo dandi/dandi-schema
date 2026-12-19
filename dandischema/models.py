@@ -1256,6 +1256,141 @@ class AssetsSummary(DandiBaseModel):
     }
 
 
+class ValidatorVersions(DandiBaseModel):
+    """Exact versions of the validators that together identify a content validation
+
+    Each version is a plain ``MAJOR.MINOR.PATCH`` release, as installed in the
+    validation environment.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    dandi: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="dandi-cli version",
+        description="Exact version of dandi-cli, which runs the validators and "
+        "checks the DANDI layout.",
+        json_schema_extra={"readOnly": True},
+    )
+    dandischema: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="dandischema version",
+        description="Exact version of the dandischema package.",
+        json_schema_extra={"readOnly": True},
+    )
+    nwbinspector: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="NWB Inspector version",
+        description="Exact version of the NWB Inspector.",
+        json_schema_extra={"readOnly": True},
+    )
+    pynwb: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="PyNWB version",
+        description="Exact version of PyNWB.",
+        json_schema_extra={"readOnly": True},
+    )
+    hdmf: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="HDMF version",
+        description="Exact version of HDMF, which PyNWB validation runs on.",
+        json_schema_extra={"readOnly": True},
+    )
+    bidsValidatorDeno: str = Field(
+        pattern=rf"^{VERSION_NUM_PATTERN}$",
+        title="BIDS validator version",
+        description="Exact version of bids-validator-deno.",
+        json_schema_extra={"readOnly": True},
+    )
+    schemaKey: Literal["ValidatorVersions"] = Field(
+        "ValidatorVersions", validate_default=True, json_schema_extra={"readOnly": True}
+    )
+
+    _ldmeta = {
+        "rdfs:subClassOf": ["prov:Entity"],
+        "nskey": DANDI_NSKEY,
+    }
+
+    def __str__(self) -> str:
+        validators = [
+            name
+            for name in type(self).model_fields
+            if name not in DandiBaseModel.model_fields
+        ]
+        versions = ", ".join(f"{name}=={getattr(self, name)}" for name in validators)
+        return versions
+
+
+class ValidationSeverity(Enum):
+    """Severities of validation results counted in a validation summary"""
+
+    #: Data is invalid
+    ERROR = "ERROR"
+
+    #: Data is not recognized as valid
+    WARNING = "WARNING"
+
+    #: Not an indication of a problem
+    INFO = "INFO"
+
+
+class AnnotationRecord(DandiBaseModel):
+    """Record of an annotation that the archive makes of a Dandiset
+
+    Base of the specific kinds of record, such as `ValidationRecord`.
+    """
+
+    schemaKey: Literal["AnnotationRecord"] = Field(
+        "AnnotationRecord", validate_default=True, json_schema_extra={"readOnly": True}
+    )
+
+    _ldmeta = {
+        "rdfs:subClassOf": ["prov:Entity"],
+        "nskey": DANDI_NSKEY,
+    }
+
+
+class ValidationRecord(AnnotationRecord):
+    """Record of a validation of a Dandiset's contents with exact validator versions"""
+
+    validatorVersions: ValidatorVersions = Field(
+        title="Validator versions",
+        description="Exact versions of the validators that the validation must use.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    validationSummary: Dict[ValidationSeverity, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict,
+        title="Validation summary",
+        description="Number of results of each severity (ERROR, WARNING and INFO) that "
+        "the validation with validatorVersions found. Empty until that validation has "
+        "completed.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+    schemaKey: Literal["ValidationRecord"] = Field(  # type: ignore[assignment]
+        "ValidationRecord", validate_default=True, json_schema_extra={"readOnly": True}
+    )
+
+    @field_validator("validationSummary")
+    @classmethod
+    def check_validation_summary(
+        cls, v: Dict[ValidationSeverity, int]
+    ) -> Dict[ValidationSeverity, int]:
+        """Require a count for every severity, unless the summary is empty.
+
+        A completed validation that found nothing then differs from one that
+        has not completed.
+        """
+        missing = [
+            severity.value for severity in ValidationSeverity if severity not in v
+        ]
+        if v and missing:
+            raise ValueError(
+                f"validationSummary must be empty or count every severity; "
+                f"missing: {', '.join(missing)}"
+            )
+        return v
+
+
 class Equipment(DandiBaseModel):
     identifier: Optional[Identifier] = Field(
         None, json_schema_extra={"nskey": "schema"}
@@ -1811,6 +1946,16 @@ class Dandiset(CommonModel):
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
 
+    # Set by the archive
+    annotationRecords: Optional[List[ValidationRecord]] = Field(
+        None,
+        title="Annotation records",
+        description="Records of the annotations that the archive made of this version. "
+        "A validation record whose validationSummary is empty or counts an ERROR "
+        "blocks publication.",
+        json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
+    )
+
     wasGeneratedBy: Optional[list[Project]] = Field(  # type: ignore[assignment]
         None,
         title="Associated projects",
@@ -1878,6 +2023,22 @@ class Dandiset(CommonModel):
                     "assetsSummary",
                     "A Dandiset containing no files or zero bytes is not publishable",
                 )
+            for record in self.annotationRecords or []:
+                if not record.validationSummary:
+                    err(
+                        "annotationRecords",
+                        f"validationSummary is empty: content validation with "
+                        f"{record.validatorVersions} has not completed for the "
+                        f"current files, and it must pass before publishing",
+                    )
+                elif record.validationSummary[ValidationSeverity.ERROR]:
+                    err(
+                        "annotationRecords",
+                        f"validationSummary counts "
+                        f"{record.validationSummary[ValidationSeverity.ERROR]} ERROR: "
+                        f"content validation with {record.validatorVersions} found "
+                        f"errors, and it must pass before publishing",
+                    )
             if self.doi is None:
                 if _INSTANCE_CONFIG.doi_prefix is None:
                     self.doi = ""
