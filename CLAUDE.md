@@ -49,6 +49,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   `Asset(BareAsset)` are the only top-level record models;
   `PublishedDandiset`/`PublishedAsset` are aliases, and publish-time rules are
   gated on `datePublished`.
+- `Dandiset.annotationRecords` lists records set by dandi-archive, each a
+  subclass of `AnnotationRecord`.  The only one so far is `ValidationRecord`:
+  its `validatorVersions` (a `ValidatorVersions`, an exact version of every
+  validator) and its `validationSummary`, the number of `ERROR`, `WARNING` and
+  `INFO` results, empty until the validation has completed.
+  `check_publication_status` rejects a published Dandiset that has a validation
+  record whose summary is empty or counts an `ERROR`, so instances that add no
+  validation record are unaffected.
 - Self-referencing models (`PropertyValue`, `StandardsType`, `BioSample`) need
   `Model.model_rebuild()` right after their definition.
 - Pre-instantiated `StandardsType` dicts (`nwb_standard`, `bids_standard`,
