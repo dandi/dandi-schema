@@ -23,7 +23,15 @@ The migration is done when **all three** hold:
 
 ## How the translation is wired today
 
-The conversion is orchestrated by the shell script **[`tools/linkml_conversion`](../../../tools/linkml_conversion)**, which delegates translation to Pixi tasks defined in `pixi.toml`. Mental model:
+Each push to `linkml-conversion` starts [Update generated LinkML branch](../../../.github/workflows/update-linkml.yml).
+A read-only job runs [the conversion script](../../../tools/linkml_conversion) with `--stage-only` in a disposable checkout, checks the exports and tests the report.
+A separate job applies the resulting patch to the pushed revision without executing generated code.
+It skips superseded runs and unchanged trees, then pushes a merge commit to `linkml-auto-converted` with the previous output and source revision as parents.
+
+For a local rebuild, run the script without arguments in a clean checkout with both branches available.
+Run `pixi run -e linkml linkml-parity` on the generated branch to see known validation differences.
+Those differences do not block publication.
+
 
 Pixi keeps its local resolution in an ignored `pixi.lock` file.
 Run `pixi update` when a fresh dependency resolution is needed.
