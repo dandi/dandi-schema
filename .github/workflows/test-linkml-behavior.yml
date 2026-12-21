@@ -1,0 +1,28 @@
+name: LinkML behavior tests
+
+# Runs the LinkML behavior tests under the `linkml-behavior` Pixi
+# env, which does not pin a LinkML version, so the daily schedule
+# surfaces upstream LinkML regressions early.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Pixi
+        uses: prefix-dev/setup-pixi@v0.9.4
+        with:
+          run-install: false
+
+      - name: Run LinkML behavior tests
+        run: pixi run -e linkml-behavior linkml-behavior

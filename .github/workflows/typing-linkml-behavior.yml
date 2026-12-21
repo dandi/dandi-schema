@@ -1,0 +1,24 @@
+name: Type-check LinkML behavior tests
+
+# Static type-checking for `tests/linkml_behavior/` under the
+# `linkml-typing` Pixi env.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install Pixi
+        uses: prefix-dev/setup-pixi@v0.9.4
+        with:
+          run-install: false
+
+      - name: Type-check LinkML behavior tests
+        run: pixi run -e linkml-typing linkml-typing
