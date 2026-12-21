@@ -3,6 +3,7 @@ from inspect import isclass
 from typing import Any, Dict, List, Literal, Optional, Type, Union, cast
 
 import anys
+import jsonschema
 import pydantic
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import pytest
@@ -126,6 +127,35 @@ def test_dandiset() -> None:
 
 def test_asset() -> None:
     assert Asset.model_construct()  # type: ignore[call-arg]
+
+
+@pytest.mark.ai_generated
+@pytest.mark.parametrize(
+    "path,valid",
+    [
+        ("sub-01/sub-01_ecephys.nwb", True),
+        ("sub-01/sub-01_ecephys.nwb.zarr/0/0", True),
+        ("sub-01/sub-01_ecephys.nwbx/0", True),
+        ("notes.nwb.d/readme.txt", True),
+        ("sub-01/sub-01_ecephys.nwb/0/0", False),
+        ("sub-01_ecephys.nwb/.zattrs", False),
+        ("sub-01_ecephys.nwb/", False),
+    ],
+)
+def test_asset_path_nwb_directory(path: str, valid: bool) -> None:
+    """A `.nwb` path component must be a file, in pydantic and JSON Schema alike"""
+    with pytest.raises(ValidationError) as exc:
+        models.BareAsset(path=path)  # type: ignore[call-arg]
+    path_errors = [e for e in exc.value.errors() if e["loc"] == ("path",)]
+    assert (path_errors == []) is valid
+    if not valid:
+        assert path_errors[0]["type"] == "string_pattern_mismatch"
+
+    path_schema = models.BareAsset.model_json_schema(
+        schema_generator=TransitionalGenerateJsonSchema
+    )["properties"]["path"]
+    assert path_schema["pattern"] == models.ASSET_PATH_PATTERN
+    assert jsonschema.Draft202012Validator(path_schema).is_valid(path) is valid
 
 
 def test_asset_digest() -> None:

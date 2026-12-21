@@ -31,7 +31,7 @@ dependencies = [
     "jsonschema[format]",
     "packaging>=14.0",
     "pydantic-settings",
-    "pydantic[email]~=2.4",
+    "pydantic[email]~=2.8",
     "requests",
     "zarr_checksum",
 ]

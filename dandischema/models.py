@@ -74,6 +74,10 @@ DOI_PREFIX_PATTERN = (
     else UNVENDORED_DOI_PREFIX_PATTERN
 )
 
+# The pattern that the path of an asset must conform to: no path component
+# with the `.nwb` extension may be a directory (`.nwb.zarr/` etc. are fine)
+ASSET_PATH_PATTERN = r"^(?!.*\.nwb/).*$"
+
 # The pattern of the DANDI instance URL
 DANDI_INSTANCE_URL_PATTERN = (
     ".*"
@@ -1904,7 +1908,12 @@ class BareAsset(CommonModel):
         title="A map of dandi digests to their values",
         json_schema_extra={"nskey": DANDI_NSKEY},
     )
-    path: str = Field(json_schema_extra={"nskey": DANDI_NSKEY})
+    path: str = Field(
+        # Compiled so that pydantic uses Python's `re` engine: its default (Rust)
+        # engine does not support look-around.  JSON Schema (ECMA-262) does.
+        pattern=re.compile(ASSET_PATH_PATTERN),
+        json_schema_extra={"nskey": DANDI_NSKEY},
+    )
 
     dateModified: Optional[datetime] = Field(
         None,
