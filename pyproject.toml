@@ -160,7 +160,11 @@ warn_redundant_casts = true
 warn_return_any = true
 warn_unreachable = true
 plugins = ["pydantic.mypy"]
-exclude = ['^dandischema/_version\.py$']
+exclude = [
+    '^dandischema/_version\.py$',
+    # Conversion renames this template to models.py during generation.
+    '^dandischema/models_importstab\.py$',
+]
 
 [[tool.mypy.overrides]]
 module = "dandischema._version"
