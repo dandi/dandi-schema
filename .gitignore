@@ -14,3 +14,10 @@ sandbox/
 venv/
 venvs/
 dandischema/_version.py
+uv.lock
+.cache/
+
+# Pixi environments and local resolutions
+.pixi/
+pixi.lock
+.mypy_cache/

@@ -177,6 +177,10 @@
       "@id": "dandi:ethicsApproval",
       "@container": "@set"
     },
+    "extensions": {
+      "@id": "dandi:extensions",
+      "@container": "@set"
+    },
     "genotype": {
       "@id": "dandi:genotype"
     },
@@ -235,6 +239,9 @@
     },
     "numberOfSamples": {
       "@id": "dandi:numberOfSamples"
+    },
+    "numberOfSessions": {
+      "@id": "dandi:numberOfSessions"
     },
     "numberOfSubjects": {
       "@id": "dandi:numberOfSubjects"

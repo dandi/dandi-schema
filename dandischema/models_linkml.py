@@ -18,8 +18,8 @@ from pydantic import (
     model_serializer,
 )
 
-metamodel_version = "1.11.0"
-version = "0.7.0"
+metamodel_version = "1.12.0"
+version = "0.8.1"
 
 
 class ConfiguredBaseModel(BaseModel):
@@ -56,7 +56,7 @@ linkml_meta = LinkMLMeta(
     {
         "default_prefix": "dandi",
         "default_range": "string",
-        "id": "https://schema.dandiarchive.org/s/dandi/v0.7",
+        "id": "https://schema.dandiarchive.org/s/dandi/v0.8",
         "imports": ["linkml:types"],
         "name": "dandi-schema",
         "prefixes": {
@@ -199,10 +199,6 @@ class IdentifierType(str, Enum):
 
 
 class LicenseType(str, Enum):
-    """
-    An enumeration.
-    """
-
     CC_BY_4FULL_STOP0 = "spdx:CC-BY-4.0"
     CC0_1FULL_STOP0 = "spdx:CC0-1.0"
 
@@ -335,7 +331,7 @@ class RoleType(str, Enum):
 class DandiBaseModel(ConfiguredBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "id": {
                     "description": "Uniform resource identifier",
@@ -375,7 +371,7 @@ class AccessRequirements(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "contactPoint": {
                     "description": "Who or where to look for "
@@ -462,7 +458,7 @@ class Activity(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "description": {
                     "description": "The description of the " "activity.",
@@ -614,7 +610,7 @@ class Activity(DandiBaseModel):
 class Affiliation(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "description": "Use an ror.org identifier for " "institutions.",
@@ -706,10 +702,10 @@ class Affiliation(DandiBaseModel):
         pattern = re.compile(r"^https://ror.org/[a-z0-9]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -718,7 +714,7 @@ class Affiliation(DandiBaseModel):
 class Agent(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "description": "Identifier for an agent.",
@@ -836,10 +832,10 @@ class Agent(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -848,7 +844,7 @@ class Agent(DandiBaseModel):
 class Allele(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "any_of": [
@@ -929,8 +925,12 @@ class AssetsSummary(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
+                "dataStandard": {
+                    "name": "dataStandard",
+                    "readonly": "Read-only for clients; managed " "by server",
+                },
                 "species": {
                     "multivalued": True,
                     "name": "species",
@@ -954,7 +954,7 @@ class AssetsSummary(DandiBaseModel):
         default=None,
         json_schema_extra={
             "linkml_meta": {
-                "domain_of": ["AssetsSummary"],
+                "domain_of": ["AssetsSummary", "BareAsset"],
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -997,6 +997,16 @@ class AssetsSummary(DandiBaseModel):
     )
     numberOfSamples: Optional[int] = Field(
         default=None,
+        json_schema_extra={
+            "linkml_meta": {
+                "domain_of": ["AssetsSummary"],
+                "readonly": "Read-only for clients; managed by server",
+            }
+        },
+    )
+    numberOfSessions: Optional[int] = Field(
+        default=None,
+        description="""Number of unique (subject, session) pairs, derived from BIDS or DANDI ses-* tokens in asset file names or paths.""",
         json_schema_extra={
             "linkml_meta": {
                 "domain_of": ["AssetsSummary"],
@@ -1060,7 +1070,7 @@ class BaseType(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "any_of": [
@@ -1090,10 +1100,10 @@ class BaseType(DandiBaseModel):
                     "required": False,
                 },
                 "name": {
-                    "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                    "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                     "description": "The name of the item.",
                     "name": "name",
-                    "required": False,
+                    "required": True,
                 },
             },
         }
@@ -1141,12 +1151,12 @@ class BaseType(DandiBaseModel):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -1190,7 +1200,7 @@ class Anatomy(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -1235,12 +1245,12 @@ class Anatomy(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -1284,7 +1294,7 @@ class ApproachType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -1329,12 +1339,12 @@ class ApproachType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -1378,7 +1388,7 @@ class AssayType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -1423,12 +1433,12 @@ class AssayType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -1473,7 +1483,7 @@ class BioSample(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "name": "identifier",
@@ -1583,7 +1593,7 @@ class BioSample(DandiBaseModel):
 class CommonModel(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "access": {
                     "name": "access",
@@ -1645,7 +1655,16 @@ class CommonModel(DandiBaseModel):
                     ],
                     "readonly": "Read-only for clients; managed by server",
                 },
-                "wasGeneratedBy": {"name": "wasGeneratedBy", "range": "Activity"},
+                "wasGeneratedBy": {
+                    "any_of": [
+                        {"range": "Activity"},
+                        {"range": "Project"},
+                        {"range": "PublishActivity"},
+                        {"range": "Session"},
+                    ],
+                    "name": "wasGeneratedBy",
+                    "range": "Any",
+                },
             },
         }
     )
@@ -1813,11 +1832,11 @@ class CommonModel(DandiBaseModel):
         },
     )
     schemaVersion: Optional[str] = Field(
-        default="0.8.0",
+        default="0.8.1",
         json_schema_extra={
             "linkml_meta": {
                 "domain_of": ["CommonModel"],
-                "ifabsent": "string(0.8.0)",
+                "ifabsent": "string(0.8.1)",
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -1852,11 +1871,26 @@ class CommonModel(DandiBaseModel):
         },
     )
     wasGeneratedBy: Optional[
-        list[Union[Activity, Project, PublishActivity, Session]]
+        list[
+            Union[
+                Project,
+                PublishActivity,
+                Session,
+                Union[Activity, Project, PublishActivity, Session],
+            ]
+        ]
     ] = Field(
         default=None,
         json_schema_extra={
-            "linkml_meta": {"domain_of": ["CommonModel", "GenotypeInfo"]}
+            "linkml_meta": {
+                "any_of": [
+                    {"range": "Activity"},
+                    {"range": "Project"},
+                    {"range": "PublishActivity"},
+                    {"range": "Session"},
+                ],
+                "domain_of": ["CommonModel", "GenotypeInfo"],
+            }
         },
     )
     id: Optional[str] = Field(
@@ -1885,10 +1919,10 @@ class CommonModel(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid protocol format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid protocol format: {v}"
             raise ValueError(err_msg)
         return v
@@ -1898,10 +1932,10 @@ class CommonModel(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid repository format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid repository format: {v}"
             raise ValueError(err_msg)
         return v
@@ -1911,10 +1945,10 @@ class CommonModel(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -1927,7 +1961,7 @@ class BareAsset(CommonModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "access": {
                     "maximum_cardinality": 1,
@@ -1943,6 +1977,10 @@ class BareAsset(CommonModel):
                         "AccessRequirements.open_or_embargoed at "
                         "0xADDRESS>.",
                     ],
+                },
+                "dataStandard": {
+                    "description": "Data standard(s) applicable " "to this asset.",
+                    "name": "dataStandard",
                 },
                 "dateModified": {
                     "name": "dateModified",
@@ -1969,17 +2007,10 @@ class BareAsset(CommonModel):
                     "name": "wasAttributedTo",
                 },
                 "wasGeneratedBy": {
-                    "any_of": [
-                        {"range": "Session"},
-                        {"range": "Project"},
-                        {"range": "Activity"},
-                    ],
-                    "description": "Describe the session, "
-                    "project or activity that "
-                    "generated this asset.",
+                    "description": "Activities that generated " "this asset.",
                     "name": "wasGeneratedBy",
                     "range": "Any",
-                    "title": "Name of the session, project or " "activity.",
+                    "title": "Associated activities",
                 },
             },
         }
@@ -2014,6 +2045,13 @@ class BareAsset(CommonModel):
                     "<class 'pydantic.types.ByteSize'>>."
                 ],
             }
+        },
+    )
+    dataStandard: Optional[list[StandardsType]] = Field(
+        default=None,
+        description="""Data standard(s) applicable to this asset.""",
+        json_schema_extra={
+            "linkml_meta": {"domain_of": ["AssetsSummary", "BareAsset"]}
         },
     )
     dataType: Optional[str] = Field(
@@ -2281,11 +2319,11 @@ class BareAsset(CommonModel):
         },
     )
     schemaVersion: Optional[str] = Field(
-        default="0.8.0",
+        default="0.8.1",
         json_schema_extra={
             "linkml_meta": {
                 "domain_of": ["CommonModel"],
-                "ifabsent": "string(0.8.0)",
+                "ifabsent": "string(0.8.1)",
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -2321,18 +2359,24 @@ class BareAsset(CommonModel):
     )
     wasGeneratedBy: Optional[
         list[
-            Union[Project, Session, Union[Activity, Project, PublishActivity, Session]]
+            Union[
+                Project,
+                PublishActivity,
+                Session,
+                Union[Activity, Project, PublishActivity, Session],
+            ]
         ]
     ] = Field(
         default=None,
-        title="Name of the session, project or activity.",
-        description="""Describe the session, project or activity that generated this asset.""",
+        title="Associated activities",
+        description="""Activities that generated this asset.""",
         json_schema_extra={
             "linkml_meta": {
                 "any_of": [
-                    {"range": "Session"},
-                    {"range": "Project"},
                     {"range": "Activity"},
+                    {"range": "Project"},
+                    {"range": "PublishActivity"},
+                    {"range": "Session"},
                 ],
                 "domain_of": ["CommonModel", "GenotypeInfo"],
             }
@@ -2364,10 +2408,10 @@ class BareAsset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid dataType format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid dataType format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2377,10 +2421,10 @@ class BareAsset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid sameAs format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid sameAs format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2390,10 +2434,10 @@ class BareAsset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid protocol format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid protocol format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2403,10 +2447,10 @@ class BareAsset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid repository format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid repository format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2416,10 +2460,10 @@ class BareAsset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2432,7 +2476,7 @@ class Asset(BareAsset):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "id": {
                     "description": "Uniform resource identifier.",
@@ -2573,6 +2617,13 @@ class Asset(BareAsset):
             }
         },
     )
+    dataStandard: Optional[list[StandardsType]] = Field(
+        default=None,
+        description="""Data standard(s) applicable to this asset.""",
+        json_schema_extra={
+            "linkml_meta": {"domain_of": ["AssetsSummary", "BareAsset"]}
+        },
+    )
     dataType: Optional[str] = Field(
         default=None,
         json_schema_extra={
@@ -2838,11 +2889,11 @@ class Asset(BareAsset):
         },
     )
     schemaVersion: Optional[str] = Field(
-        default="0.8.0",
+        default="0.8.1",
         json_schema_extra={
             "linkml_meta": {
                 "domain_of": ["CommonModel"],
-                "ifabsent": "string(0.8.0)",
+                "ifabsent": "string(0.8.1)",
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -2878,18 +2929,24 @@ class Asset(BareAsset):
     )
     wasGeneratedBy: Optional[
         list[
-            Union[Project, Session, Union[Activity, Project, PublishActivity, Session]]
+            Union[
+                Project,
+                PublishActivity,
+                Session,
+                Union[Activity, Project, PublishActivity, Session],
+            ]
         ]
     ] = Field(
         default=None,
-        title="Name of the session, project or activity.",
-        description="""Describe the session, project or activity that generated this asset.""",
+        title="Associated activities",
+        description="""Activities that generated this asset.""",
         json_schema_extra={
             "linkml_meta": {
                 "any_of": [
-                    {"range": "Session"},
-                    {"range": "Project"},
                     {"range": "Activity"},
+                    {"range": "Project"},
+                    {"range": "PublishActivity"},
+                    {"range": "Session"},
                 ],
                 "domain_of": ["CommonModel", "GenotypeInfo"],
             }
@@ -2921,10 +2978,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid contentUrl format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid contentUrl format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2936,10 +2993,10 @@ class Asset(BareAsset):
         )
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2949,10 +3006,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid dataType format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid dataType format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2962,10 +3019,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid sameAs format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid sameAs format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2975,10 +3032,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid protocol format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid protocol format: {v}"
             raise ValueError(err_msg)
         return v
@@ -2988,10 +3045,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid repository format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid repository format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3001,10 +3058,10 @@ class Asset(BareAsset):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3013,7 +3070,7 @@ class Asset(BareAsset):
 class ContactPoint(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "email": {"description": "Email address of contact.", "name": "email"},
                 "url": {
@@ -3095,10 +3152,10 @@ class ContactPoint(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3107,7 +3164,7 @@ class ContactPoint(DandiBaseModel):
 class Contributor(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "description": "Use a common identifier such as "
@@ -3127,7 +3184,11 @@ class Contributor(DandiBaseModel):
                     "ifabsent": "True",
                     "name": "includeInCitation",
                 },
-                "name": {"name": "name", "required": False},
+                "name": {
+                    "all_of": [{"pattern": "^[\\s\\S]{1,}\\Z"}],
+                    "name": "name",
+                    "required": True,
+                },
                 "url": {
                     "name": "url",
                     "notes": [
@@ -3196,10 +3257,11 @@ class Contributor(DandiBaseModel):
             "linkml_meta": {"domain_of": ["Contributor"], "ifabsent": "True"}
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         json_schema_extra={
             "linkml_meta": {
+                "all_of": [{"pattern": "^[\\s\\S]{1,}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -3211,7 +3273,7 @@ class Contributor(DandiBaseModel):
                     "RelatedParticipant",
                     "Resource",
                     "Software",
-                ]
+                ],
             }
         },
     )
@@ -3269,10 +3331,10 @@ class Contributor(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3285,7 +3347,7 @@ class Dandiset(CommonModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "contributor": {
                     "description": "People or Organizations that "
@@ -3382,10 +3444,27 @@ class Dandiset(CommonModel):
                 "version": {
                     "name": "version",
                     "readonly": "Read-only for clients; managed by " "server",
+                    "required": True,
                 },
                 "wasGeneratedBy": {
                     "description": "Project(s) that generated " "this Dandiset.",
                     "name": "wasGeneratedBy",
+                    "notes": [
+                        "pydantic2linkml: Cannot express "
+                        "in a slot_usage entry the "
+                        "absence of the `any_of` meta "
+                        "slot, which is present in the "
+                        "base slot definition (base "
+                        "value: "
+                        "[AnonymousSlotExpression({'range': "
+                        "'Activity'}), "
+                        "AnonymousSlotExpression({'range': "
+                        "'Project'}), "
+                        "AnonymousSlotExpression({'range': "
+                        "'PublishActivity'}), "
+                        "AnonymousSlotExpression({'range': "
+                        "'Session'})])."
+                    ],
                     "range": "Project",
                     "title": "Associated projects",
                 },
@@ -3540,7 +3619,7 @@ class Dandiset(CommonModel):
         default=...,
         json_schema_extra={
             "linkml_meta": {
-                "domain_of": ["Dandiset", "Software"],
+                "domain_of": ["Dandiset", "Software", "StandardsType"],
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -3717,11 +3796,11 @@ class Dandiset(CommonModel):
         },
     )
     schemaVersion: Optional[str] = Field(
-        default="0.8.0",
+        default="0.8.1",
         json_schema_extra={
             "linkml_meta": {
                 "domain_of": ["CommonModel"],
-                "ifabsent": "string(0.8.0)",
+                "ifabsent": "string(0.8.1)",
                 "readonly": "Read-only for clients; managed by server",
             }
         },
@@ -3755,12 +3834,37 @@ class Dandiset(CommonModel):
             }
         },
     )
-    wasGeneratedBy: Optional[list[Project]] = Field(
+    wasGeneratedBy: Optional[
+        list[
+            Union[
+                Project,
+                PublishActivity,
+                Session,
+                Union[Activity, Project, PublishActivity, Session],
+            ]
+        ]
+    ] = Field(
         default=None,
         title="Associated projects",
         description="""Project(s) that generated this Dandiset.""",
         json_schema_extra={
-            "linkml_meta": {"domain_of": ["CommonModel", "GenotypeInfo"]}
+            "linkml_meta": {
+                "any_of": [
+                    {"range": "Activity"},
+                    {"range": "Project"},
+                    {"range": "PublishActivity"},
+                    {"range": "Session"},
+                ],
+                "domain_of": ["CommonModel", "GenotypeInfo"],
+                "notes": [
+                    "pydantic2linkml: Cannot express in a slot_usage entry the absence "
+                    "of the `any_of` meta slot, which is present in the base slot "
+                    "definition (base value: [AnonymousSlotExpression({'range': "
+                    "'Activity'}), AnonymousSlotExpression({'range': 'Project'}), "
+                    "AnonymousSlotExpression({'range': 'PublishActivity'}), "
+                    "AnonymousSlotExpression({'range': 'Session'})])."
+                ],
+            }
         },
     )
     id: str = Field(
@@ -3789,10 +3893,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^(10\.\d{4,}/[a-z][-a-z]*\.\d{6}/\d+\.\d+\.\d+|)$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid doi format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid doi format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3802,10 +3906,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^[A-Z][-A-Z]*:\d{6}$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3815,10 +3919,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid manifestLocation format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid manifestLocation format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3830,10 +3934,10 @@ class Dandiset(CommonModel):
         )
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid sameAs format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid sameAs format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3843,10 +3947,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid protocol format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid protocol format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3856,10 +3960,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid repository format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid repository format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3869,10 +3973,10 @@ class Dandiset(CommonModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3884,10 +3988,10 @@ class Dandiset(CommonModel):
         )
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid id format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid id format: {v}"
             raise ValueError(err_msg)
         return v
@@ -3899,7 +4003,7 @@ class Disorder(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     dxdate: Optional[list[Union[date, datetime]]] = Field(
@@ -3955,12 +4059,12 @@ class Disorder(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -4001,7 +4105,7 @@ class Disorder(BaseType):
 class Equipment(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "description": {
                     "description": "The description of the " "equipment.",
@@ -4114,7 +4218,7 @@ class EthicsApproval(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "contactPoint": {
                     "description": "Information about the ethics "
@@ -4198,7 +4302,7 @@ class GenericType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -4243,12 +4347,12 @@ class GenericType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -4289,7 +4393,7 @@ class GenericType(BaseType):
 class GenotypeInfo(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "wasGeneratedBy": {
                     "description": "Information about session "
@@ -4344,7 +4448,7 @@ class GenotypeInfo(DandiBaseModel):
 class Locus(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "any_of": [
@@ -4421,7 +4525,7 @@ class MeasurementTechniqueType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -4466,12 +4570,12 @@ class MeasurementTechniqueType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -4512,7 +4616,7 @@ class MeasurementTechniqueType(BaseType):
 class Organization(Contributor):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "contactPoint": {
                     "description": "Contact for the organization",
@@ -4603,10 +4707,11 @@ class Organization(Contributor):
             "linkml_meta": {"domain_of": ["Contributor"], "ifabsent": "False"}
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         json_schema_extra={
             "linkml_meta": {
+                "all_of": [{"pattern": "^[\\s\\S]{1,}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -4618,7 +4723,7 @@ class Organization(Contributor):
                     "RelatedParticipant",
                     "Resource",
                     "Software",
-                ]
+                ],
             }
         },
     )
@@ -4676,10 +4781,10 @@ class Organization(Contributor):
         pattern = re.compile(r"^https://ror.org/[a-z0-9]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -4689,10 +4794,10 @@ class Organization(Contributor):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -4705,7 +4810,7 @@ class Participant(DandiBaseModel):
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "name": "identifier",
@@ -4853,7 +4958,7 @@ class Participant(DandiBaseModel):
 class Person(Contributor):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "description": "An ORCID (orcid.org) identifier "
@@ -4865,8 +4970,15 @@ class Person(Contributor):
                 "name": {
                     "description": "Use the format: familyname, given " "names ...",
                     "name": "name",
+                    "notes": [
+                        "pydantic2linkml: Cannot express in a "
+                        "slot_usage entry the absence of the "
+                        "`all_of` meta slot, which is present in "
+                        "the base slot definition (base value: "
+                        "[AnonymousSlotExpression({'pattern': "
+                        "'^[\\\\s\\\\S]{1,}\\\\Z'})])."
+                    ],
                     "pattern": "^([\\w\\s\\-\\.']+),\\s+([\\w\\s\\-\\.']+)$",
-                    "required": True,
                     "title": "Use Last, First. Example: Lovelace, Augusta " "Ada",
                 },
             },
@@ -4938,6 +5050,7 @@ class Person(Contributor):
         description="""Use the format: familyname, given names ...""",
         json_schema_extra={
             "linkml_meta": {
+                "all_of": [{"pattern": "^[\\s\\S]{1,}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -4949,7 +5062,13 @@ class Person(Contributor):
                     "RelatedParticipant",
                     "Resource",
                     "Software",
-                ]
+                ],
+                "notes": [
+                    "pydantic2linkml: Cannot express in a slot_usage entry the absence "
+                    "of the `all_of` meta slot, which is present in the base slot "
+                    "definition (base value: [AnonymousSlotExpression({'pattern': "
+                    "'^[\\\\s\\\\S]{1,}\\\\Z'})])."
+                ],
             }
         },
     )
@@ -5007,10 +5126,10 @@ class Person(Contributor):
         pattern = re.compile(r"^\d{4}-\d{4}-\d{4}-(\d{3}X|\d{4})$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -5020,10 +5139,10 @@ class Person(Contributor):
         pattern = re.compile(r"^([\w\s\-\.']+),\s+([\w\s\-\.']+)$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid name format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid name format: {v}"
             raise ValueError(err_msg)
         return v
@@ -5033,10 +5152,10 @@ class Person(Contributor):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -5045,7 +5164,7 @@ class Person(Contributor):
 class Project(Activity):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "description": {
                     "description": "A brief description of the " "project.",
@@ -5189,7 +5308,7 @@ class Project(Activity):
 
 class PropertyValue(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     maxValue: Optional[float] = Field(
@@ -5270,7 +5389,7 @@ class PropertyValue(DandiBaseModel):
 
 class PublishActivity(Activity):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     description: Optional[str] = Field(
@@ -5402,7 +5521,7 @@ class PublishActivity(Activity):
 class RelatedParticipant(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "name": "identifier",
@@ -5543,10 +5662,10 @@ class RelatedParticipant(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -5555,7 +5674,7 @@ class RelatedParticipant(DandiBaseModel):
 class Resource(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "name": "identifier",
@@ -5712,10 +5831,10 @@ class Resource(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -5727,7 +5846,7 @@ class SampleType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -5772,12 +5891,12 @@ class SampleType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -5818,7 +5937,7 @@ class SampleType(BaseType):
 class Session(Activity):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "description": {
                     "description": "A brief description of the " "session.",
@@ -5966,7 +6085,7 @@ class SexType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -6011,12 +6130,12 @@ class SexType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -6057,7 +6176,7 @@ class SexType(BaseType):
 class Software(DandiBaseModel):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
         {
-            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7",
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
             "slot_usage": {
                 "identifier": {
                     "description": "RRID of the software from " "scicrunch.org.",
@@ -6079,6 +6198,7 @@ class Software(DandiBaseModel):
                         "at 0xADDRESS>."
                     ],
                 },
+                "version": {"name": "version", "required": True},
             },
         }
     )
@@ -6154,7 +6274,9 @@ class Software(DandiBaseModel):
     )
     version: str = Field(
         default=...,
-        json_schema_extra={"linkml_meta": {"domain_of": ["Dandiset", "Software"]}},
+        json_schema_extra={
+            "linkml_meta": {"domain_of": ["Dandiset", "Software", "StandardsType"]}
+        },
     )
     id: Optional[str] = Field(
         default=None,
@@ -6182,10 +6304,10 @@ class Software(DandiBaseModel):
         pattern = re.compile(r"^RRID:.*")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid identifier format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid identifier format: {v}"
             raise ValueError(err_msg)
         return v
@@ -6195,10 +6317,10 @@ class Software(DandiBaseModel):
         pattern = re.compile(r"^(?i:http|https)://[^\s]+$")
         if isinstance(v, list):
             for element in v:
-                if isinstance(element, str) and not pattern.match(element):
+                if isinstance(element, str) and not pattern.search(element):
                     err_msg = f"Invalid url format: {element}"
                     raise ValueError(err_msg)
-        elif isinstance(v, str) and not pattern.match(v):
+        elif isinstance(v, str) and not pattern.search(v):
             err_msg = f"Invalid url format: {v}"
             raise ValueError(err_msg)
         return v
@@ -6210,7 +6332,7 @@ class SpeciesType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -6255,12 +6377,12 @@ class SpeciesType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -6304,9 +6426,30 @@ class StandardsType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {
+            "from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8",
+            "slot_usage": {
+                "version": {
+                    "description": "Version of the standard used.",
+                    "name": "version",
+                    "required": False,
+                }
+            },
+        }
     )
 
+    extensions: Optional[list[StandardsType]] = Field(
+        default=None,
+        description="""Extensions to the standard used (e.g. NWB extensions like ndx-*, HED library schemas).""",
+        json_schema_extra={"linkml_meta": {"domain_of": ["StandardsType"]}},
+    )
+    version: Optional[str] = Field(
+        default=None,
+        description="""Version of the standard used.""",
+        json_schema_extra={
+            "linkml_meta": {"domain_of": ["Dandiset", "Software", "StandardsType"]}
+        },
+    )
     identifier: Optional[str] = Field(
         default=None,
         description="""The identifier can be any url or a compact URI, preferably supported by identifiers.org.""",
@@ -6349,12 +6492,12 @@ class StandardsType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",
@@ -6398,7 +6541,7 @@ class StrainType(BaseType):
     """
 
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta(
-        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.7"}
+        {"from_schema": "https://schema.dandiarchive.org/s/dandi/v0.8"}
     )
 
     identifier: Optional[str] = Field(
@@ -6443,12 +6586,12 @@ class StrainType(BaseType):
             }
         },
     )
-    name: Optional[str] = Field(
-        default=None,
+    name: str = Field(
+        default=...,
         description="""The name of the item.""",
         json_schema_extra={
             "linkml_meta": {
-                "all_of": [{"pattern": "^[\\s\\S]{,150}\\Z"}],
+                "all_of": [{"pattern": "^[\\s\\S]{1,150}\\Z"}],
                 "domain_of": [
                     "Activity",
                     "Affiliation",

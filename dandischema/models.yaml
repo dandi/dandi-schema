@@ -1,7 +1,7 @@
 name: dandi-schema
 status: eunal:concept-status/DRAFT
-id: https://schema.dandiarchive.org/s/dandi/v0.7
-version: 0.7.0
+id: https://schema.dandiarchive.org/s/dandi/v0.8
+version: 0.8.1
 imports:
 - linkml:types
 prefixes:
@@ -102,7 +102,6 @@ enums:
       dandi:rrid:
         meaning: dandi:rrid
   LicenseType:
-    description: An enumeration.
     permissible_values:
       spdx:CC-BY-4.0:
         meaning: spdx:CC-BY-4.0
@@ -437,7 +436,6 @@ slots:
         function, <function Contributor.ensure_contact_person_has_email at 0xADDRESS>.'
       range: Organization
   dataStandard:
-    readonly: Read-only for clients; managed by server
     range: StandardsType
     required: false
     multivalued: true
@@ -524,6 +522,12 @@ slots:
     range: EthicsApproval
     required: false
     multivalued: true
+  extensions:
+    description: Extensions to the standard used (e.g. NWB extensions like
+      ndx-*, HED library schemas).
+    range: StandardsType
+    required: false
+    multivalued: true
   genotype:
     description: Genotype descriptor of participant or subject if available
     range: Any
@@ -598,6 +602,12 @@ slots:
     range: integer
     required: true
   numberOfSamples:
+    readonly: Read-only for clients; managed by server
+    range: integer
+    required: false
+  numberOfSessions:
+    description: Number of unique (subject, session) pairs, derived from BIDS or
+      DANDI ses-* tokens in asset file names or paths.
     readonly: Read-only for clients; managed by server
     range: integer
     required: false
@@ -686,7 +696,7 @@ slots:
     required: true
   schemaVersion:
     readonly: Read-only for clients; managed by server
-    ifabsent: string(0.8.0)
+    ifabsent: string(0.8.1)
     range: string
     required: false
   sex:
@@ -752,7 +762,6 @@ slots:
     required: false
   version:
     range: string
-    required: true
   wasAssociatedWith:
     range: Any
     required: false
@@ -919,10 +928,13 @@ classes:
     - numberOfCells
     - numberOfFiles
     - numberOfSamples
+    - numberOfSessions
     - numberOfSubjects
     - species
     - variableMeasured
     slot_usage:
+      dataStandard:
+        readonly: Read-only for clients; managed by server
       species:
         readonly: Read-only for clients; managed by server
         multivalued: true
@@ -936,6 +948,7 @@ classes:
     - approach
     - blobDateModified
     - contentSize
+    - dataStandard
     - dataType
     - dateModified
     - digest
@@ -954,6 +967,8 @@ classes:
         - 'pydantic2linkml: Unable to translate the logic contained in the after validation
           function, <function AccessRequirements.open_or_embargoed at 0xADDRESS>.'
         maximum_cardinality: 1
+      dataStandard:
+        description: Data standard(s) applicable to this asset.
       dateModified:
         title: Asset (file or metadata) modification date and time
       sameAs:
@@ -968,14 +983,9 @@ classes:
       wasAttributedTo:
         description: Associated participant(s) or subject(s).
       wasGeneratedBy:
-        description: Describe the session, project or activity that generated
-          this asset.
-        title: Name of the session, project or activity.
+        description: Activities that generated this asset.
+        title: Associated activities
         range: Any
-        any_of:
-        - range: Session
-        - range: Project
-        - range: Activity
   BaseType:
     description: Base class for enumerated types
     is_a: DandiBaseModel
@@ -999,9 +1009,9 @@ classes:
           pattern: ^[a-zA-Z0-9-]+:[a-zA-Z0-9-/\._]+$
       name:
         description: The name of the item.
-        required: false
+        required: true
         all_of:
-        - pattern: ^[\s\S]{,150}\Z
+        - pattern: ^[\s\S]{1,150}\Z
   BioSample:
     description: Description of the sample that was studied
     is_a: DandiBaseModel
@@ -1083,7 +1093,12 @@ classes:
           at 0xADDRESS>.'
         readonly: Read-only for clients; managed by server
       wasGeneratedBy:
-        range: Activity
+        range: Any
+        any_of:
+        - range: Activity
+        - range: Project
+        - range: PublishActivity
+        - range: Session
   ContactPoint:
     is_a: DandiBaseModel
     slots:
@@ -1120,7 +1135,9 @@ classes:
           when generating a citation for the item.
         ifabsent: 'True'
       name:
-        required: false
+        required: true
+        all_of:
+        - pattern: ^[\s\S]{1,}\Z
       url:
         notes:
         - 'pydantic2linkml: Unable to translate the logic contained in the wrap validation
@@ -1208,9 +1225,16 @@ classes:
           at 0xADDRESS>.'
       version:
         readonly: Read-only for clients; managed by server
+        required: true
       wasGeneratedBy:
         description: Project(s) that generated this Dandiset.
         title: Associated projects
+        notes:
+        - 'pydantic2linkml: Cannot express in a slot_usage entry the absence of the
+          `any_of` meta slot, which is present in the base slot definition (base value:
+          [AnonymousSlotExpression({''range'': ''Activity''}), AnonymousSlotExpression({''range'':
+          ''Project''}), AnonymousSlotExpression({''range'': ''PublishActivity''}),
+          AnonymousSlotExpression({''range'': ''Session''})]).'
         range: Project
   Disorder:
     description: Biolink, SNOMED, or other identifier for disorder studied
@@ -1342,7 +1366,10 @@ classes:
       name:
         description: 'Use the format: familyname, given names ...'
         title: 'Use Last, First. Example: Lovelace, Augusta Ada'
-        required: true
+        notes:
+        - 'pydantic2linkml: Cannot express in a slot_usage entry the absence of the
+          `all_of` meta slot, which is present in the base slot definition (base value:
+          [AnonymousSlotExpression({''pattern'': ''^[\\s\\S]{1,}\\Z''})]).'
         pattern: ^([\w\s\-\.']+),\s+([\w\s\-\.']+)$
   Project:
     is_a: Activity
@@ -1457,12 +1484,21 @@ classes:
         - 'pydantic2linkml: Unable to translate the logic contained in the wrap validation
           function, <function _BaseUrl.__get_pydantic_core_schema__.<locals>.wrap_val
           at 0xADDRESS>.'
+      version:
+        required: true
   SpeciesType:
     description: Identifier for species of the sample
     is_a: BaseType
   StandardsType:
     description: Identifier for data standard used
     is_a: BaseType
+    slots:
+    - extensions
+    - version
+    slot_usage:
+      version:
+        description: Version of the standard used.
+        required: false
   StrainType:
     description: Identifier for the strain of the sample
     is_a: BaseType

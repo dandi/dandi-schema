@@ -1,30 +1,28 @@
 #!/bin/bash
-#
-# Script which will force us to apply the changes we have
-#
+# Stage the conversion in a disposable CI checkout, or update the local
+# generated branch when invoked without arguments.
+set -euo pipefail
 
-set -eu
-
-# ensure we are clean to no side effects and are in
 test -z "$(git status --porcelain)" || { echo "Git tree is dirty, aborting."; exit 1; }
 
-# determine remote name based on what remote linkml-conversion is
-# tracked from which should correspond to our main repo!
-remote=$(git config branch.linkml-conversion.remote)
+if [[ $# == 1 && $1 == --stage-only ]]; then
+    remote=origin
+    source_ref=HEAD
+elif [[ $# == 0 ]]; then
+    remote=$(git config branch.linkml-conversion.remote)
+    source_ref=linkml-conversion
+    git checkout linkml-conversion
+    git pull --ff-only
+    ver=$(git describe linkml-conversion)
+    git checkout linkml-auto-converted
+    git merge -s ours --no-commit linkml-conversion
+    git read-tree -m -u linkml-conversion
+else
+    echo "Usage: $0 [--stage-only]" >&2
+    exit 2
+fi
 
-git checkout linkml-conversion
-# ensure up to date!
-git pull --ff-only
-
-ver=$(git describe linkml-conversion)
-
-master_mergebase=$(git merge-base $remote/master linkml-conversion)
-
-git checkout linkml-auto-converted
-
-git merge -s ours --no-commit linkml-conversion
-
-git read-tree -m -u linkml-conversion
+master_mergebase=$(git merge-base "$remote/master" "$source_ref")
 
 # Poor man patch queue implementation
 # Edit this list if you want to merge or drop PRs branches to be patched with.
@@ -36,10 +34,10 @@ branches_to_merge=(
 
 echo "Applying patches from base $master_mergebase"
 
-for b in ${branches_to_merge[@]}; do
-    b_ver=$(git describe "$remote"/$b)
+for b in "${branches_to_merge[@]}"; do
+    git rev-parse --verify "$remote/$b^{commit}"
     echo "Applying branch $b patch with following differences"
-    git diff --stat "$master_mergebase"..."$remote"/$b
+    git diff --stat "$master_mergebase...$remote/$b"
 
     # --forward: skip hunks that are already applied (e.g. when a branch
     # in the queue is stacked on top of an earlier one in the queue and
@@ -57,7 +55,7 @@ for b in ${branches_to_merge[@]}; do
     # `set +e` is needed because `set -eu` is on; otherwise the script
     # would bail before we can read `$?`.
     set +e
-    out=$(git diff "$master_mergebase"..."$remote"/$b | patch -p1 --forward 2>&1)
+    out=$(git diff "$master_mergebase...$remote/$b" | patch -p1 --forward 2>&1)
     status=$?
     set -e
     echo "$out"
@@ -78,7 +76,7 @@ done
 # clutter the tree and could be picked up by `git add -A` below.
 find . -name '*.rej' -delete
 
-hatch run linkml-auto-converted:2linkml
+pixi run -e linkml linkml-generate
 git add dandischema/models.yaml
 
 # The renaming dance in preparation to accept converted pyndatic model
@@ -88,7 +86,7 @@ git mv dandischema/models_importstab.py dandischema/models.py
 
 # Placed separately so we could play with changing linkml model and redoing the
 # conversion(s) and seeing the effect
-$(dirname $0)/linkml_conversion_fromlinkml
+"$(dirname "$0")/linkml_conversion_fromlinkml"
 
 # because we have pre-commit.ci doing that behind our back too!
 pre-commit run --all || :
@@ -97,4 +95,7 @@ pre-commit run --all || :
 # branches above (e.g. files added on `master`). `git commit -a` alone
 # would skip untracked files and silently leave them out of the merge.
 git add -A
+if [[ $# == 1 ]]; then
+    exit 0
+fi
 git commit -m "'Merged' with linkml-conversion $ver and ${#branches_to_merge[@]} branches" --no-verify

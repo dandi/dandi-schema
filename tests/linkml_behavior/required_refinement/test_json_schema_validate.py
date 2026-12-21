@@ -1,7 +1,7 @@
 """
 Tests that the JSON schema generated from the LinkML schema via
 ``gen-json-schema --title-from title`` (matching the invocation used in
-``pyproject.toml``'s ``linkml-auto-converted:2json`` script) honors a
+the ``linkml-json-schema`` Pixi task) honors a
 ``slot_usage`` entry that refines an inherited slot from ``required: False``
 to ``required: True`` while preserving the slot's other inherited
 constraints (here, ``range``). This is the LinkML behavior that the LinkML

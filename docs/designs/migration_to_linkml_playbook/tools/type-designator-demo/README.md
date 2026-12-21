@@ -125,16 +125,16 @@ every keyword to pass) — matching Pydantic's `Literal["BareAsset"]`.
 
 ## Running the demos
 
-From the repo root, using the `linkml-auto-converted` Hatch env — the migration
-pipeline env, which pins `linkml==1.11.1` (and provides `pydantic`, `jsonschema`,
+From the repo root, using the `linkml` Pixi environment — the migration
+pipeline environment, which provides `pydantic`, `jsonschema`,
 and the LinkML CLIs). Running in the pipeline env keeps the demos consistent with
 the LinkML version the migration actually generates against:
 
 ```sh
 B=docs/designs/migration_to_linkml_playbook/tools/type-designator-demo
 for d in subtype_resolution schemakey_validation; do
-  hatch run linkml-auto-converted:python "$B/$d/pydantic_demo.py"
-  hatch run linkml-auto-converted:python "$B/$d/jsonschema_demo.py"
+  pixi run -e linkml python "$B/$d/pydantic_demo.py"
+  pixi run -e linkml python "$B/$d/jsonschema_demo.py"
 done
 ```
 
@@ -144,21 +144,20 @@ behavior ever changes.
 ## Regenerating the snapshots
 
 Run from inside `schemas/` so the generated `source_file` metadata stays
-relative. `hatch` finds the project by walking up to the repo-root
-`pyproject.toml`.
+relative. Pixi finds the project by walking up to the repo-root `pixi.toml`.
 
 ```sh
 cd docs/designs/migration_to_linkml_playbook/tools/type-designator-demo/schemas
 TPL=../../../../../../tools/linkml_conversion_tools/pydantic_templates
 for v in no_type_designator type_designator; do
-  hatch run linkml-auto-converted:gen-json-schema --title-from title "schema_${v}.yaml" > "schema_${v}.json"
-  hatch run linkml-auto-converted:gen-pydantic --black --template-dir "$TPL" "schema_${v}.yaml" > "models_${v}.py"
+  pixi run -e linkml gen-json-schema --title-from title "schema_${v}.yaml" > "schema_${v}.json"
+  pixi run -e linkml gen-pydantic --black --template-dir "$TPL" "schema_${v}.yaml" > "models_${v}.py"
 done
 ```
 
 The `gen-json-schema --title-from title` and
 `gen-pydantic --black --template-dir <pydantic_templates>` invocations mirror the
-migration pipeline's `2json` / `2pydantic` Hatch scripts (see
+migration pipeline's `linkml-json-schema` / `linkml-pydantic` Pixi tasks (see
 [`../../OVERVIEW.md`](../../OVERVIEW.md)).
 
 ## Provenance

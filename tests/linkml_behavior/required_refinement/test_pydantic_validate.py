@@ -1,7 +1,7 @@
 """
 Tests that the Pydantic models generated from the LinkML schema via
 ``gen-pydantic --black --template-dir <...>`` (matching the invocation
-used in ``pyproject.toml``'s ``linkml-auto-converted:2pydantic`` script)
+used in the ``linkml-pydantic`` Pixi task)
 honor a ``slot_usage`` entry that refines an inherited slot from
 ``required: False`` to ``required: True`` while preserving the slot's
 other inherited constraints (here, ``range``). This is the LinkML

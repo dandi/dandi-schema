@@ -17,7 +17,7 @@ Asserts:
   keeps `project_name`.
 
 Run from the repo root with an env that has pydantic, e.g.:
-    hatch run linkml-auto-converted:python \
+    pixi run -e linkml python \
         docs/designs/migration_to_linkml_playbook/tools/type-designator-demo/subtype_resolution/pydantic_demo.py
 """
 

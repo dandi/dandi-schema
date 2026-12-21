@@ -11,7 +11,6 @@ from typing import (
     List,
     Literal,
     Optional,
-    Sequence,
     Type,
     TypeVar,
     Union,
@@ -736,9 +735,9 @@ class BaseType(DandiBaseModel):
         " supported by identifiers.org.",
         json_schema_extra={"nskey": "schema"},
     )
-    name: Optional[str] = Field(
-        None,
+    name: str = Field(
         description="The name of the item.",
+        min_length=1,
         max_length=150,
         json_schema_extra={"nskey": "schema"},
     )
@@ -859,10 +858,27 @@ class MeasurementTechniqueType(BaseType):
 class StandardsType(BaseType):
     """Identifier for data standard used"""
 
+    version: Optional[str] = Field(
+        None,
+        description="Version of the standard used.",
+        json_schema_extra={"nskey": "schema"},
+    )
+    extensions: Optional[List[StandardsType]] = Field(
+        None,
+        description="Extensions to the standard used "
+        "(e.g. NWB extensions like ndx-*, HED library schemas).",
+        json_schema_extra={"nskey": DANDI_NSKEY},
+    )
+    # TODO: consider how to formalize BIDS extensions (BEPs) once BIDS
+    # has a machine-readable way to declare them.
     schemaKey: Literal["StandardsType"] = Field(
         "StandardsType", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
+
+# Self-referencing model needs rebuild after class definition
+# https://docs.pydantic.dev/latest/concepts/postponed_annotations/#self-referencing-or-recursive-models
+StandardsType.model_rebuild()
 
 nwb_standard = StandardsType(
     name="Neurodata Without Borders (NWB)",
@@ -877,6 +893,11 @@ bids_standard = StandardsType(
 ome_ngff_standard = StandardsType(
     name="OME/NGFF Standard",
     identifier="DOI:10.25504/FAIRsharing.9af712",
+).model_dump(mode="json", exclude_none=True)
+
+hed_standard = StandardsType(
+    name="Hierarchical Event Descriptors (HED)",
+    identifier="RRID:SCR_014074",
 ).model_dump(mode="json", exclude_none=True)
 
 
@@ -906,7 +927,7 @@ class Contributor(DandiBaseModel):
         "people or ROR (ror.org) for institutions.",
         json_schema_extra={"nskey": "schema"},
     )
-    name: Optional[str] = Field(None, json_schema_extra={"nskey": "schema"})
+    name: str = Field(min_length=1, json_schema_extra={"nskey": "schema"})
     email: Optional[EmailStr] = Field(None, json_schema_extra={"nskey": "schema"})
     url: Optional[AnyHttpUrl] = Field(None, json_schema_extra={"nskey": "schema"})
     roleName: Optional[List[RoleType]] = Field(
@@ -928,7 +949,7 @@ class Contributor(DandiBaseModel):
         description="Identifier associated with a sponsored or gift award.",
         json_schema_extra={"nskey": DANDI_NSKEY},
     )
-    schemaKey: Literal["Contributor", "Organization", "Person"] = Field(
+    schemaKey: Literal["Contributor"] = Field(
         "Contributor", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
@@ -965,7 +986,7 @@ class Organization(Contributor):
         description="Contact for the organization",
         json_schema_extra={"nskey": "schema"},
     )
-    schemaKey: Literal["Organization"] = Field(
+    schemaKey: Literal["Organization"] = Field(  # type: ignore[assignment]
         "Organization", validate_default=True, json_schema_extra={"readOnly": True}
     )
     _ldmeta = {
@@ -1014,7 +1035,7 @@ class Person(Contributor):
         description="An organization that this person is affiliated with.",
         json_schema_extra={"nskey": "schema"},
     )
-    schemaKey: Literal["Person"] = Field(
+    schemaKey: Literal["Person"] = Field(  # type: ignore[assignment]
         "Person", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
@@ -1200,6 +1221,12 @@ class AssetsSummary(DandiBaseModel):
         None, json_schema_extra={"readOnly": True}
     )  # more of NWB
     numberOfCells: Optional[int] = Field(None, json_schema_extra={"readOnly": True})
+    numberOfSessions: Optional[int] = Field(
+        None,
+        description="Number of unique (subject, session) pairs, derived from "
+        "BIDS or DANDI ses-* tokens in asset file names or paths.",
+        json_schema_extra={"readOnly": True},
+    )
 
     dataStandard: Optional[List[StandardsType]] = Field(
         None, json_schema_extra={"readOnly": True}
@@ -1284,7 +1311,7 @@ class Activity(DandiBaseModel):
         description="A listing of equipment used for the activity.",
         json_schema_extra={"nskey": "prov"},
     )
-    schemaKey: Literal["Activity", "Project", "Session", "PublishActivity"] = Field(
+    schemaKey: Literal["Activity"] = Field(
         "Activity", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
@@ -1306,7 +1333,7 @@ class Project(Activity):
         description="A brief description of the project.",
         json_schema_extra={"nskey": "schema"},
     )
-    schemaKey: Literal["Project"] = Field(
+    schemaKey: Literal["Project"] = Field(  # type: ignore[assignment]
         "Project", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
@@ -1323,13 +1350,13 @@ class Session(Activity):
         description="A brief description of the session.",
         json_schema_extra={"nskey": "schema"},
     )
-    schemaKey: Literal["Session"] = Field(
+    schemaKey: Literal["Session"] = Field(  # type: ignore[assignment]
         "Session", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
 
 class PublishActivity(Activity):
-    schemaKey: Literal["PublishActivity"] = Field(
+    schemaKey: Literal["PublishActivity"] = Field(  # type: ignore[assignment]
         "PublishActivity", validate_default=True, json_schema_extra={"readOnly": True}
     )
 
@@ -1624,9 +1651,9 @@ class CommonModel(DandiBaseModel):
         None, json_schema_extra={"nskey": DANDI_NSKEY}
     )
 
-    wasGeneratedBy: Optional[Sequence[Activity]] = Field(
-        None, json_schema_extra={"nskey": "prov"}
-    )
+    wasGeneratedBy: Optional[
+        list[Union[Activity, Project, PublishActivity, Session]]
+    ] = Field(None, json_schema_extra={"nskey": "prov"})
     schemaKey: str = Field(
         "CommonModel", validate_default=True, json_schema_extra={"readOnly": True}
     )
@@ -1769,7 +1796,7 @@ class Dandiset(CommonModel):
         json_schema_extra={"readOnly": True, "nskey": "schema"},
     )
 
-    wasGeneratedBy: Optional[Sequence[Project]] = Field(
+    wasGeneratedBy: Optional[list[Project]] = Field(  # type: ignore[assignment]
         None,
         title="Associated projects",
         description="Project(s) that generated this Dandiset.",
@@ -1912,11 +1939,19 @@ class BareAsset(CommonModel):
         description="Associated participant(s) or subject(s).",
         json_schema_extra={"nskey": "prov"},
     )
-    wasGeneratedBy: Optional[List[Union[Session, Project, Activity]]] = Field(
+    wasGeneratedBy: Optional[
+        list[Union[Activity, Project, PublishActivity, Session]]
+    ] = Field(
         None,
-        title="Name of the session, project or activity.",
-        description="Describe the session, project or activity that generated this asset.",
+        title="Associated activities",
+        description="Activities that generated this asset.",
         json_schema_extra={"nskey": "prov"},
+    )
+
+    dataStandard: Optional[List[StandardsType]] = Field(
+        None,
+        description="Data standard(s) applicable to this asset.",
+        json_schema_extra={"nskey": DANDI_NSKEY},
     )
 
     schemaKey: Literal["BareAsset"] = Field(

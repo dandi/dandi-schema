@@ -8,7 +8,7 @@ Stacks on top of [`senior-developer.md`](senior-developer.md) — load both toge
 
 - Authoring and reviewing `dandischema/models.yaml` and its inputs (`dandischema/models_overlay.yaml`, `dandischema/models_merge.yaml`).
 - The [`pydantic2linkml`](https://github.com/dandi/pydantic2linkml) translator. Owned by the DANDI team; systematic translation gaps are typically fixed here.
-- LinkML generators in the pipeline: `gen-pydantic` (via the `2pydantic` Hatch script) and `gen-json-schema` (via `2json`).
+- LinkML generators in the pipeline: `gen-pydantic` (via the `linkml-pydantic` Pixi task) and `gen-json-schema` (via `linkml-json-schema` Pixi task).
 - The Pydantic-template customization point at `tools/linkml_conversion_tools/pydantic_templates/`.
 - The contract tests under `tests/linkml_behavior/` — pinning specific LinkML upstream behaviors the generated schema relies on (see [issue #405](https://github.com/dandi/dandi-schema/issues/405) for an example).
 - Choosing where a fix lands (translator vs. overlay vs. merge vs. Pydantic source) — see [procedure step 7](../../OVERVIEW.md#approach--repeatable-procedure).

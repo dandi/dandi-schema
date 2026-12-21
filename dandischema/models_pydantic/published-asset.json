@@ -611,12 +611,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -636,6 +635,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "Anatomy",
       "type": "object"
     },
@@ -708,12 +710,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -733,6 +734,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "ApproachType",
       "type": "object"
     },
@@ -805,12 +809,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -830,6 +833,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "AssayType",
       "type": "object"
     },
@@ -1126,12 +1132,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -1182,6 +1187,9 @@
           "type": "array"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "Disorder",
       "type": "object"
     },
@@ -1425,12 +1433,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -1450,6 +1457,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "GenericType",
       "type": "object"
     },
@@ -1694,12 +1704,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -1719,6 +1728,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "MeasurementTechniqueType",
       "type": "object"
     },
@@ -1814,8 +1826,12 @@
           "type": "boolean"
         },
         "name": {
-          "default": null,
           "linkml_meta": {
+            "all_of": [
+              {
+                "pattern": "^[\\s\\S]{1,}\\Z"
+              }
+            ],
             "domain_of": [
               "Activity",
               "Affiliation",
@@ -1882,6 +1898,9 @@
           "type": "array"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "Organization",
       "type": "object"
     },
@@ -2200,6 +2219,11 @@
         "name": {
           "description": "Use the format: familyname, given names ...",
           "linkml_meta": {
+            "all_of": [
+              {
+                "pattern": "^[\\s\\S]{1,}\\Z"
+              }
+            ],
             "domain_of": [
               "Activity",
               "Affiliation",
@@ -2211,6 +2235,9 @@
               "RelatedParticipant",
               "Resource",
               "Software"
+            ],
+            "notes": [
+              "pydantic2linkml: Cannot express in a slot_usage entry the absence of the `all_of` meta slot, which is present in the base slot definition (base value: [AnonymousSlotExpression({'pattern': '^[\\\\s\\\\S]{1,}\\\\Z'})])."
             ]
           },
           "title": "Use Last, First. Example: Lovelace, Augusta Ada",
@@ -3176,12 +3203,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -3201,6 +3227,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "SampleType",
       "type": "object"
     },
@@ -3453,12 +3482,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -3478,6 +3506,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "SexType",
       "type": "object"
     },
@@ -3577,7 +3608,8 @@
           "linkml_meta": {
             "domain_of": [
               "Dandiset",
-              "Software"
+              "Software",
+              "StandardsType"
             ]
           },
           "title": "Version",
@@ -3660,12 +3692,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -3685,7 +3716,136 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "SpeciesType",
+      "type": "object"
+    },
+    "StandardsType": {
+      "additionalProperties": false,
+      "description": "Identifier for data standard used",
+      "properties": {
+        "id": {
+          "default": null,
+          "description": "Uniform resource identifier",
+          "linkml_meta": {
+            "domain_of": [
+              "DandiBaseModel"
+            ],
+            "readonly": "Read-only for clients; managed by server"
+          },
+          "title": "Id",
+          "type": "string"
+        },
+        "schemaKey": {
+          "const": "StandardsType",
+          "default": "StandardsType",
+          "linkml_meta": {
+            "designates_type": true,
+            "domain_of": [
+              "DandiBaseModel"
+            ],
+            "readonly": "Read-only for clients; managed by server"
+          },
+          "title": "Schemakey",
+          "type": "string"
+        },
+        "identifier": {
+          "default": null,
+          "description": "The identifier can be any url or a compact URI, preferably supported by identifiers.org.",
+          "linkml_meta": {
+            "any_of": [
+              {
+                "notes": [
+                  "pydantic2linkml: Unable to translate the logic contained in the wrap validation function, <function _BaseUrl.__get_pydantic_core_schema__.<locals>.wrap_val at 0xADDRESS>."
+                ],
+                "pattern": "^(?i:http|https)://[^\\s]+$",
+                "range": "uri"
+              },
+              {
+                "pattern": "^[a-zA-Z0-9-]+:[a-zA-Z0-9-/\\._]+$",
+                "range": "string"
+              }
+            ],
+            "domain_of": [
+              "Activity",
+              "Affiliation",
+              "Agent",
+              "Allele",
+              "Asset",
+              "BaseType",
+              "BioSample",
+              "Contributor",
+              "Dandiset",
+              "Equipment",
+              "EthicsApproval",
+              "Locus",
+              "Participant",
+              "RelatedParticipant",
+              "Resource",
+              "Software"
+            ]
+          },
+          "title": "Identifier",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the item.",
+          "linkml_meta": {
+            "all_of": [
+              {
+                "pattern": "^[\\s\\S]{1,150}\\Z"
+              }
+            ],
+            "domain_of": [
+              "Activity",
+              "Affiliation",
+              "Agent",
+              "BaseType",
+              "CommonModel",
+              "Contributor",
+              "Equipment",
+              "RelatedParticipant",
+              "Resource",
+              "Software"
+            ]
+          },
+          "title": "Name",
+          "type": "string"
+        },
+        "extensions": {
+          "default": null,
+          "description": "Extensions to the standard used (e.g. NWB extensions like ndx-*, HED library schemas).",
+          "items": {
+            "$ref": "#/$defs/StandardsType"
+          },
+          "linkml_meta": {
+            "domain_of": [
+              "StandardsType"
+            ]
+          },
+          "title": "Extensions",
+          "type": "array"
+        },
+        "version": {
+          "default": null,
+          "description": "Version of the standard used.",
+          "linkml_meta": {
+            "domain_of": [
+              "Dandiset",
+              "Software",
+              "StandardsType"
+            ]
+          },
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "StandardsType",
       "type": "object"
     },
     "StrainType": {
@@ -3757,12 +3917,11 @@
           "type": "string"
         },
         "name": {
-          "default": null,
           "description": "The name of the item.",
           "linkml_meta": {
             "all_of": [
               {
-                "pattern": "^[\\s\\S]{,150}\\Z"
+                "pattern": "^[\\s\\S]{1,150}\\Z"
               }
             ],
             "domain_of": [
@@ -3782,6 +3941,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "name"
+      ],
       "title": "StrainType",
       "type": "object"
     }
@@ -4043,12 +4205,12 @@
       "type": "string"
     },
     "schemaVersion": {
-      "default": "0.8.0",
+      "default": "0.8.1",
       "linkml_meta": {
         "domain_of": [
           "CommonModel"
         ],
-        "ifabsent": "string(0.8.0)",
+        "ifabsent": "string(0.8.1)",
         "readonly": "Read-only for clients; managed by server"
       },
       "title": "Schemaversion",
@@ -4091,12 +4253,9 @@
     },
     "wasGeneratedBy": {
       "default": null,
-      "description": "Describe the session, project or activity that generated this asset.",
+      "description": "Activities that generated this asset.",
       "items": {
         "anyOf": [
-          {
-            "$ref": "#/$defs/Activity"
-          },
           {
             "$ref": "#/$defs/Project"
           },
@@ -4105,19 +4264,25 @@
           },
           {
             "$ref": "#/$defs/Session"
+          },
+          {
+            "$ref": "#/$defs/Activity"
           }
         ]
       },
       "linkml_meta": {
         "any_of": [
           {
-            "range": "Session"
+            "range": "Activity"
           },
           {
             "range": "Project"
           },
           {
-            "range": "Activity"
+            "range": "PublishActivity"
+          },
+          {
+            "range": "Session"
           }
         ],
         "domain_of": [
@@ -4125,7 +4290,7 @@
           "GenotypeInfo"
         ]
       },
-      "title": "Name of the session, project or activity.",
+      "title": "Associated activities",
       "type": "array"
     },
     "approach": {
@@ -4182,6 +4347,21 @@
         ]
       },
       "title": "Contentsize"
+    },
+    "dataStandard": {
+      "default": null,
+      "description": "Data standard(s) applicable to this asset.",
+      "items": {
+        "$ref": "#/$defs/StandardsType"
+      },
+      "linkml_meta": {
+        "domain_of": [
+          "AssetsSummary",
+          "BareAsset"
+        ]
+      },
+      "title": "Datastandard",
+      "type": "array"
     },
     "dataType": {
       "default": null,

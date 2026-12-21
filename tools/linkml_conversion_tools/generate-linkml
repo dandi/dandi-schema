@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Translate the source models and sanitize the LinkML schema.
+set -euo pipefail
+pydantic2linkml -l INFO -M dandischema/models_merge.yaml \
+    -O dandischema/models_overlay.yaml dandischema.models |
+    sed -E -e 's,0x[0-9a-ef]*,0xADDRESS,g' \
+        -e 's,([^[:space:]]+):[0-9]+,\1:NUMBER,g' |
+    tools/linkml_conversion_tools/sanitize-yaml > dandischema/models.yaml

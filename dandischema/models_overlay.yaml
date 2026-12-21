@@ -1,6 +1,6 @@
 name: dandi-schema
-id: https://schema.dandiarchive.org/s/dandi/v0.7
-version: 0.7.0
+id: https://schema.dandiarchive.org/s/dandi/v0.8
+version: 0.8.1
 status: eunal:concept-status/DRAFT
 
 prefixes:

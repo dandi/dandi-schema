@@ -25,6 +25,7 @@
                 "embargoedUntil": {
                     "description": "Date on which embargo ends.",
                     "format": "date",
+                    "readOnly": true,
                     "title": "Embargo end date",
                     "type": [
                         "string",
@@ -33,6 +34,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -42,6 +44,7 @@
                     "enum": [
                         "AccessRequirements"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "status": {
@@ -86,6 +89,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -104,13 +108,13 @@
                         }
                     ],
                     "description": "The name of the activity.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "schemaKey": {
                     "enum": [
                         "Activity"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "startDate": {
@@ -167,6 +171,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -189,6 +194,7 @@
                     "enum": [
                         "Affiliation"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -214,6 +220,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -234,6 +241,7 @@
                     "enum": [
                         "Agent"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -270,6 +278,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -294,6 +303,7 @@
                     "enum": [
                         "Allele"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -310,6 +320,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -335,20 +346,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "Anatomy"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "Anatomy",
@@ -372,6 +384,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -397,20 +410,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "ApproachType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "ApproachType",
@@ -422,6 +436,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -447,20 +462,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "AssayType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "AssayType",
@@ -497,6 +513,7 @@
                         "$ref": "#/$defs/AccessRequirements"
                     },
                     "maxItems": 1,
+                    "readOnly": true,
                     "title": "Access information",
                     "type": [
                         "array",
@@ -514,6 +531,7 @@
                     "items": {
                         "$ref": "#/$defs/ApproachType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -546,6 +564,7 @@
                         "pattern": "^(?i:http|https)://[^\\s]+$",
                         "type": "string"
                     },
+                    "readOnly": true,
                     "type": "array"
                 },
                 "contributor": {
@@ -562,6 +581,16 @@
                         ]
                     },
                     "title": "Contributors",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "dataStandard": {
+                    "description": "Data standard(s) applicable to this asset.",
+                    "items": {
+                        "$ref": "#/$defs/StandardsType"
+                    },
                     "type": [
                         "array",
                         "null"
@@ -585,6 +614,7 @@
                 },
                 "datePublished": {
                     "format": "date-time",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -627,10 +657,12 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier.",
+                    "readOnly": true,
                     "type": "string"
                 },
                 "identifier": {
                     "pattern": "^(?:urn:uuid:)?[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?4[0-9a-fA-F]{3}-?[89abAB][0-9a-fA-F]{3}-?[0-9a-fA-F]{12}$",
+                    "readOnly": true,
                     "type": "string"
                 },
                 "keywords": {
@@ -657,6 +689,7 @@
                     "items": {
                         "$ref": "#/$defs/MeasurementTechniqueType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -669,8 +702,7 @@
                         }
                     ],
                     "description": "The name of the item.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "path": {
                     "type": "string"
@@ -701,7 +733,8 @@
                             "type": "null"
                         }
                     ],
-                    "description": "The URL should contain the provenance of the publishing process."
+                    "description": "The URL should contain the provenance of the publishing process.",
+                    "readOnly": true
                 },
                 "relatedResource": {
                     "items": {
@@ -716,6 +749,7 @@
                     "description": "location of the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -736,9 +770,11 @@
                     "enum": [
                         "Asset"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "schemaVersion": {
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -758,6 +794,7 @@
                     "description": "permalink to the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -767,6 +804,7 @@
                     "items": {
                         "$ref": "#/$defs/PropertyValue"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -792,16 +830,10 @@
                     ]
                 },
                 "wasGeneratedBy": {
-                    "description": "Describe the session, project or activity that generated this asset.",
+                    "description": "Activities that generated this asset.",
                     "items": {
                         "$ref": "#/$defs/Any",
                         "anyOf": [
-                            {
-                                "$ref": "#/$defs/Session"
-                            },
-                            {
-                                "$ref": "#/$defs/Project"
-                            },
                             {
                                 "anyOf": [
                                     {
@@ -817,10 +849,19 @@
                                         "$ref": "#/$defs/Session"
                                     }
                                 ]
+                            },
+                            {
+                                "$ref": "#/$defs/Project"
+                            },
+                            {
+                                "$ref": "#/$defs/PublishActivity"
+                            },
+                            {
+                                "$ref": "#/$defs/Session"
                             }
                         ]
                     },
-                    "title": "Name of the session, project or activity.",
+                    "title": "Associated activities",
                     "type": [
                         "array",
                         "null"
@@ -848,6 +889,7 @@
                     "items": {
                         "$ref": "#/$defs/ApproachType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -857,6 +899,7 @@
                     "items": {
                         "$ref": "#/$defs/StandardsType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -864,6 +907,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -873,30 +917,44 @@
                     "items": {
                         "$ref": "#/$defs/MeasurementTechniqueType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
                     ]
                 },
                 "numberOfBytes": {
+                    "readOnly": true,
                     "type": "integer"
                 },
                 "numberOfCells": {
+                    "readOnly": true,
                     "type": [
                         "integer",
                         "null"
                     ]
                 },
                 "numberOfFiles": {
+                    "readOnly": true,
                     "type": "integer"
                 },
                 "numberOfSamples": {
+                    "readOnly": true,
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "numberOfSessions": {
+                    "description": "Number of unique (subject, session) pairs, derived from BIDS or DANDI ses-* tokens in asset file names or paths.",
+                    "readOnly": true,
                     "type": [
                         "integer",
                         "null"
                     ]
                 },
                 "numberOfSubjects": {
+                    "readOnly": true,
                     "type": [
                         "integer",
                         "null"
@@ -906,12 +964,14 @@
                     "enum": [
                         "AssetsSummary"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "species": {
                     "items": {
                         "$ref": "#/$defs/SpeciesType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -921,6 +981,7 @@
                     "items": {
                         "type": "string"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -966,6 +1027,7 @@
                         "$ref": "#/$defs/AccessRequirements"
                     },
                     "maxItems": 1,
+                    "readOnly": true,
                     "title": "Access information",
                     "type": [
                         "array",
@@ -983,6 +1045,7 @@
                     "items": {
                         "$ref": "#/$defs/ApproachType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -1023,6 +1086,16 @@
                         ]
                     },
                     "title": "Contributors",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "dataStandard": {
+                    "description": "Data standard(s) applicable to this asset.",
+                    "items": {
+                        "$ref": "#/$defs/StandardsType"
+                    },
                     "type": [
                         "array",
                         "null"
@@ -1081,6 +1154,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1110,6 +1184,7 @@
                     "items": {
                         "$ref": "#/$defs/MeasurementTechniqueType"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -1122,8 +1197,7 @@
                         }
                     ],
                     "description": "The name of the item.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "path": {
                     "type": "string"
@@ -1153,6 +1227,7 @@
                     "description": "location of the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1173,9 +1248,11 @@
                     "enum": [
                         "BareAsset"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "schemaVersion": {
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1195,6 +1272,7 @@
                     "description": "permalink to the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1204,6 +1282,7 @@
                     "items": {
                         "$ref": "#/$defs/PropertyValue"
                     },
+                    "readOnly": true,
                     "type": [
                         "array",
                         "null"
@@ -1229,16 +1308,10 @@
                     ]
                 },
                 "wasGeneratedBy": {
-                    "description": "Describe the session, project or activity that generated this asset.",
+                    "description": "Activities that generated this asset.",
                     "items": {
                         "$ref": "#/$defs/Any",
                         "anyOf": [
-                            {
-                                "$ref": "#/$defs/Session"
-                            },
-                            {
-                                "$ref": "#/$defs/Project"
-                            },
                             {
                                 "anyOf": [
                                     {
@@ -1254,10 +1327,19 @@
                                         "$ref": "#/$defs/Session"
                                     }
                                 ]
+                            },
+                            {
+                                "$ref": "#/$defs/Project"
+                            },
+                            {
+                                "$ref": "#/$defs/PublishActivity"
+                            },
+                            {
+                                "$ref": "#/$defs/Session"
                             }
                         ]
                     },
-                    "title": "Name of the session, project or activity.",
+                    "title": "Associated activities",
                     "type": [
                         "array",
                         "null"
@@ -1280,6 +1362,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1305,20 +1388,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "BaseType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "BaseType",
@@ -1359,6 +1443,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1384,6 +1469,7 @@
                     "enum": [
                         "BioSample"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "wasAttributedTo": {
@@ -1445,6 +1531,7 @@
                     "items": {
                         "$ref": "#/$defs/AccessRequirements"
                     },
+                    "readOnly": true,
                     "title": "Access information",
                     "type": [
                         "array",
@@ -1496,6 +1583,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1528,8 +1616,7 @@
                         }
                     ],
                     "description": "The name of the item.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "protocol": {
                     "description": "A list of persistent URLs describing the protocol (e.g. protocols.io, or other DOIs).",
@@ -1556,6 +1643,7 @@
                     "description": "location of the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1565,9 +1653,11 @@
                     "enum": [
                         "CommonModel"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "schemaVersion": {
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1587,6 +1677,7 @@
                     "description": "permalink to the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1594,9 +1685,23 @@
                 },
                 "wasGeneratedBy": {
                     "items": {
+                        "$ref": "#/$defs/Any",
                         "anyOf": [
                             {
-                                "$ref": "#/$defs/Activity"
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/Activity"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/Project"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/PublishActivity"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/Session"
+                                    }
+                                ]
                             },
                             {
                                 "$ref": "#/$defs/Project"
@@ -1634,6 +1739,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1643,6 +1749,7 @@
                     "enum": [
                         "ContactPoint"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -1681,6 +1788,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1703,9 +1811,10 @@
                     ]
                 },
                 "name": {
-                    "type": [
-                        "string",
-                        "null"
+                    "allOf": [
+                        {
+                            "pattern": "^[\\s\\S]{1,}\\Z"
+                        }
                     ]
                 },
                 "roleName": {
@@ -1723,6 +1832,7 @@
                     "enum": [
                         "Contributor"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -1735,6 +1845,7 @@
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "Contributor",
@@ -1746,6 +1857,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1755,6 +1867,7 @@
                     "enum": [
                         "DandiBaseModel"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -1794,6 +1907,7 @@
                     "items": {
                         "$ref": "#/$defs/AccessRequirements"
                     },
+                    "readOnly": true,
                     "title": "Access information",
                     "type": [
                         "array",
@@ -1808,9 +1922,11 @@
                     ]
                 },
                 "assetsSummary": {
-                    "$ref": "#/$defs/AssetsSummary"
+                    "$ref": "#/$defs/AssetsSummary",
+                    "readOnly": true
                 },
                 "citation": {
+                    "readOnly": true,
                     "type": "string"
                 },
                 "contributor": {
@@ -1832,6 +1948,7 @@
                 },
                 "dateCreated": {
                     "format": "date-time",
+                    "readOnly": true,
                     "title": "Dandiset creation date and time.",
                     "type": [
                         "string",
@@ -1840,6 +1957,7 @@
                 },
                 "dateModified": {
                     "format": "date-time",
+                    "readOnly": true,
                     "title": "Last modification date and time.",
                     "type": [
                         "string",
@@ -1848,6 +1966,7 @@
                 },
                 "datePublished": {
                     "format": "date-time",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1859,11 +1978,11 @@
                             "pattern": "^[\\s\\S]{,10000}\\Z"
                         }
                     ],
-                    "description": "A description of the Dandiset",
-                    "type": "string"
+                    "description": "A description of the Dandiset"
                 },
                 "doi": {
                     "pattern": "^(10\\.\\d{4,}/[a-z][-a-z]*\\.\\d{6}/\\d+\\.\\d+\\.\\d+|)$",
+                    "readOnly": true,
                     "title": "DOI",
                     "type": [
                         "string",
@@ -1883,11 +2002,13 @@
                 "id": {
                     "description": "Uniform resource identifier",
                     "pattern": "^([A-Z][-A-Z]*|[a-z][-a-z]*):\\d{6}(/(draft|\\d+\\.\\d+\\.\\d+))$",
+                    "readOnly": true,
                     "type": "string"
                 },
                 "identifier": {
                     "description": "A Dandiset identifier that can be resolved by identifiers.org.",
                     "pattern": "^[A-Z][-A-Z]*:\\d{6}$",
+                    "readOnly": true,
                     "title": "Dandiset identifier",
                     "type": "string"
                 },
@@ -1916,6 +2037,7 @@
                         "type": "string"
                     },
                     "minItems": 1,
+                    "readOnly": true,
                     "type": "array"
                 },
                 "name": {
@@ -1925,8 +2047,7 @@
                         }
                     ],
                     "description": "A title associated with the Dandiset.",
-                    "title": "Dandiset title",
-                    "type": "string"
+                    "title": "Dandiset title"
                 },
                 "protocol": {
                     "description": "A list of persistent URLs describing the protocol (e.g. protocols.io, or other DOIs).",
@@ -1954,7 +2075,8 @@
                             "type": "null"
                         }
                     ],
-                    "description": "The URL should contain the provenance of the publishing process."
+                    "description": "The URL should contain the provenance of the publishing process.",
+                    "readOnly": true
                 },
                 "relatedResource": {
                     "items": {
@@ -1967,6 +2089,7 @@
                 },
                 "releaseNotes": {
                     "description": "The description of the release",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1976,6 +2099,7 @@
                     "description": "location of the item",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -1996,9 +2120,11 @@
                     "enum": [
                         "Dandiset"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "schemaVersion": {
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2018,18 +2144,47 @@
                     "description": "Permalink to the Dandiset.",
                     "format": "uri",
                     "pattern": "^(?i:http|https)://[^\\s]+$",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
                     ]
                 },
                 "version": {
+                    "readOnly": true,
                     "type": "string"
                 },
                 "wasGeneratedBy": {
                     "description": "Project(s) that generated this Dandiset.",
                     "items": {
-                        "$ref": "#/$defs/Project"
+                        "$ref": "#/$defs/Project",
+                        "anyOf": [
+                            {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/$defs/Activity"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/Project"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/PublishActivity"
+                                    },
+                                    {
+                                        "$ref": "#/$defs/Session"
+                                    }
+                                ]
+                            },
+                            {
+                                "$ref": "#/$defs/Project"
+                            },
+                            {
+                                "$ref": "#/$defs/PublishActivity"
+                            },
+                            {
+                                "$ref": "#/$defs/Session"
+                            }
+                        ]
                     },
                     "title": "Associated projects",
                     "type": [
@@ -2096,6 +2251,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2121,20 +2277,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "Disorder"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "Disorder",
@@ -2153,6 +2310,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2171,13 +2329,13 @@
                         }
                     ],
                     "description": "A name for the equipment.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "schemaKey": {
                     "enum": [
                         "Equipment"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -2205,6 +2363,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2219,6 +2378,7 @@
                     "enum": [
                         "EthicsApproval"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -2235,6 +2395,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2260,20 +2421,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "GenericType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "GenericType",
@@ -2292,6 +2454,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2305,6 +2468,7 @@
                     "enum": [
                         "GenotypeInfo"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "wasGeneratedBy": {
@@ -2339,7 +2503,7 @@
             "type": "string"
         },
         "LicenseType": {
-            "description": "An enumeration.",
+            "description": "",
             "enum": [
                 "spdx:CC-BY-4.0",
                 "spdx:CC0-1.0"
@@ -2353,6 +2517,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2383,6 +2548,7 @@
                     "enum": [
                         "Locus"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
@@ -2399,6 +2565,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2424,20 +2591,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "MeasurementTechniqueType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "MeasurementTechniqueType",
@@ -2474,6 +2642,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2497,9 +2666,10 @@
                     ]
                 },
                 "name": {
-                    "type": [
-                        "string",
-                        "null"
+                    "allOf": [
+                        {
+                            "pattern": "^[\\s\\S]{1,}\\Z"
+                        }
                     ]
                 },
                 "roleName": {
@@ -2517,6 +2687,7 @@
                     "enum": [
                         "Organization"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -2529,6 +2700,7 @@
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "Organization",
@@ -2594,6 +2766,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2626,6 +2799,7 @@
                     "enum": [
                         "Participant"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "sex": {
@@ -2721,6 +2895,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2744,10 +2919,14 @@
                     ]
                 },
                 "name": {
+                    "allOf": [
+                        {
+                            "pattern": "^[\\s\\S]{1,}\\Z"
+                        }
+                    ],
                     "description": "Use the format: familyname, given names ...",
                     "pattern": "^([\\w\\s\\-\\.']+),\\s+([\\w\\s\\-\\.']+)$",
-                    "title": "Use Last, First. Example: Lovelace, Augusta Ada",
-                    "type": "string"
+                    "title": "Use Last, First. Example: Lovelace, Augusta Ada"
                 },
                 "roleName": {
                     "description": "Role(s) of the contributor. Multiple roles can be selected.",
@@ -2764,6 +2943,7 @@
                     "enum": [
                         "Person"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -2802,6 +2982,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2820,13 +3001,13 @@
                         }
                     ],
                     "description": "The name of the project that generated this Dandiset or asset.",
-                    "title": "Name of project",
-                    "type": "string"
+                    "title": "Name of project"
                 },
                 "schemaKey": {
                     "enum": [
                         "Project"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "startDate": {
@@ -2883,6 +3064,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -2920,6 +3102,7 @@
                     "enum": [
                         "PropertyValue"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "unitText": {
@@ -2982,6 +3165,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3000,13 +3184,13 @@
                         }
                     ],
                     "description": "The name of the activity.",
-                    "title": "Title",
-                    "type": "string"
+                    "title": "Title"
                 },
                 "schemaKey": {
                     "enum": [
                         "PublishActivity"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "startDate": {
@@ -3063,6 +3247,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3090,6 +3275,7 @@
                     "enum": [
                         "RelatedParticipant"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -3156,6 +3342,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3188,7 +3375,14 @@
                     ]
                 },
                 "resourceType": {
-                    "$ref": "#/$defs/ResourceType",
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ResourceType"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
                     "description": "The type of resource.",
                     "title": "Resource type"
                 },
@@ -3196,6 +3390,7 @@
                     "enum": [
                         "Resource"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -3293,6 +3488,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3318,20 +3514,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "SampleType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "SampleType",
@@ -3357,6 +3554,7 @@
                 },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3375,13 +3573,13 @@
                         }
                     ],
                     "description": "The name of the logical session associated with the asset.",
-                    "title": "Name of session",
-                    "type": "string"
+                    "title": "Name of session"
                 },
                 "schemaKey": {
                     "enum": [
                         "Session"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "startDate": {
@@ -3438,6 +3636,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3463,20 +3662,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "SexType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "SexType",
@@ -3488,6 +3688,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3509,6 +3710,7 @@
                     "enum": [
                         "Software"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 },
                 "url": {
@@ -3538,6 +3740,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3563,20 +3766,21 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "SpeciesType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "SpeciesType",
@@ -3586,8 +3790,19 @@
             "additionalProperties": false,
             "description": "Identifier for data standard used",
             "properties": {
+                "extensions": {
+                    "description": "Extensions to the standard used (e.g. NWB extensions like ndx-*, HED library schemas).",
+                    "items": {
+                        "$ref": "#/$defs/StandardsType"
+                    },
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3613,20 +3828,28 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "StandardsType"
                     ],
+                    "readOnly": true,
                     "type": "string"
+                },
+                "version": {
+                    "description": "Version of the standard used.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "StandardsType",
@@ -3638,6 +3861,7 @@
             "properties": {
                 "id": {
                     "description": "Uniform resource identifier",
+                    "readOnly": true,
                     "type": [
                         "string",
                         "null"
@@ -3663,31 +3887,32 @@
                 "name": {
                     "allOf": [
                         {
-                            "pattern": "^[\\s\\S]{,150}\\Z"
+                            "pattern": "^[\\s\\S]{1,150}\\Z"
                         }
                     ],
-                    "description": "The name of the item.",
-                    "type": "string"
+                    "description": "The name of the item."
                 },
                 "schemaKey": {
                     "enum": [
                         "StrainType"
                     ],
+                    "readOnly": true,
                     "type": "string"
                 }
             },
             "required": [
+                "name",
                 "schemaKey"
             ],
             "title": "StrainType",
             "type": "object"
         }
     },
-    "$id": "https://schema.dandiarchive.org/s/dandi/v0.7",
+    "$id": "https://schema.dandiarchive.org/s/dandi/v0.8",
     "$schema": "https://json-schema.org/draft/2019-09/schema",
-    "additionalProperties": true,
+    "additionalProperties": false,
     "description": "Metadata used to describe an asset on the server.",
-    "metamodel_version": "1.11.0",
+    "metamodel_version": "1.12.0",
     "properties": {
         "about": {
             "description": "The subject matter of the content, such as disorders, brain anatomy.",
@@ -3716,6 +3941,7 @@
                 "$ref": "#/$defs/AccessRequirements"
             },
             "maxItems": 1,
+            "readOnly": true,
             "title": "Access information",
             "type": [
                 "array",
@@ -3733,6 +3959,7 @@
             "items": {
                 "$ref": "#/$defs/ApproachType"
             },
+            "readOnly": true,
             "type": [
                 "array",
                 "null"
@@ -3765,6 +3992,7 @@
                 "pattern": "^(?i:http|https)://[^\\s]+$",
                 "type": "string"
             },
+            "readOnly": true,
             "type": "array"
         },
         "contributor": {
@@ -3781,6 +4009,16 @@
                 ]
             },
             "title": "Contributors",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "dataStandard": {
+            "description": "Data standard(s) applicable to this asset.",
+            "items": {
+                "$ref": "#/$defs/StandardsType"
+            },
             "type": [
                 "array",
                 "null"
@@ -3804,6 +4042,7 @@
         },
         "datePublished": {
             "format": "date-time",
+            "readOnly": true,
             "type": [
                 "string",
                 "null"
@@ -3846,10 +4085,12 @@
         },
         "id": {
             "description": "Uniform resource identifier.",
+            "readOnly": true,
             "type": "string"
         },
         "identifier": {
             "pattern": "^(?:urn:uuid:)?[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?4[0-9a-fA-F]{3}-?[89abAB][0-9a-fA-F]{3}-?[0-9a-fA-F]{12}$",
+            "readOnly": true,
             "type": "string"
         },
         "keywords": {
@@ -3876,6 +4117,7 @@
             "items": {
                 "$ref": "#/$defs/MeasurementTechniqueType"
             },
+            "readOnly": true,
             "type": [
                 "array",
                 "null"
@@ -3888,8 +4130,7 @@
                 }
             ],
             "description": "The name of the item.",
-            "title": "Title",
-            "type": "string"
+            "title": "Title"
         },
         "path": {
             "type": "string"
@@ -3920,7 +4161,8 @@
                     "type": "null"
                 }
             ],
-            "description": "The URL should contain the provenance of the publishing process."
+            "description": "The URL should contain the provenance of the publishing process.",
+            "readOnly": true
         },
         "relatedResource": {
             "items": {
@@ -3935,6 +4177,7 @@
             "description": "location of the item",
             "format": "uri",
             "pattern": "^(?i:http|https)://[^\\s]+$",
+            "readOnly": true,
             "type": [
                 "string",
                 "null"
@@ -3955,9 +4198,11 @@
             "enum": [
                 "Asset"
             ],
+            "readOnly": true,
             "type": "string"
         },
         "schemaVersion": {
+            "readOnly": true,
             "type": [
                 "string",
                 "null"
@@ -3977,6 +4222,7 @@
             "description": "permalink to the item",
             "format": "uri",
             "pattern": "^(?i:http|https)://[^\\s]+$",
+            "readOnly": true,
             "type": [
                 "string",
                 "null"
@@ -3986,6 +4232,7 @@
             "items": {
                 "$ref": "#/$defs/PropertyValue"
             },
+            "readOnly": true,
             "type": [
                 "array",
                 "null"
@@ -4011,16 +4258,10 @@
             ]
         },
         "wasGeneratedBy": {
-            "description": "Describe the session, project or activity that generated this asset.",
+            "description": "Activities that generated this asset.",
             "items": {
                 "$ref": "#/$defs/Any",
                 "anyOf": [
-                    {
-                        "$ref": "#/$defs/Session"
-                    },
-                    {
-                        "$ref": "#/$defs/Project"
-                    },
                     {
                         "anyOf": [
                             {
@@ -4036,10 +4277,19 @@
                                 "$ref": "#/$defs/Session"
                             }
                         ]
+                    },
+                    {
+                        "$ref": "#/$defs/Project"
+                    },
+                    {
+                        "$ref": "#/$defs/PublishActivity"
+                    },
+                    {
+                        "$ref": "#/$defs/Session"
                     }
                 ]
             },
-            "title": "Name of the session, project or activity.",
+            "title": "Associated activities",
             "type": [
                 "array",
                 "null"
@@ -4058,5 +4308,5 @@
     ],
     "title": "dandi-schema",
     "type": "object",
-    "version": "0.7.0"
+    "version": "0.8.1"
 }

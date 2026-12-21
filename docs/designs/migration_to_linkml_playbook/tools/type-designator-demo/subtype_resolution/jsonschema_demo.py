@@ -16,7 +16,7 @@ generated JSON Schema (in `../schemas/`) and assert:
   permits `project_name`.
 
 Run from the repo root with the env that has jsonschema, e.g.:
-    hatch run linkml-auto-converted:python \
+    pixi run -e linkml python \
         docs/designs/migration_to_linkml_playbook/tools/type-designator-demo/subtype_resolution/jsonschema_demo.py
 """
 

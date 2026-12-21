@@ -1,7 +1,7 @@
 """
 Tests that the Pydantic models generated from the LinkML schema via
 ``gen-pydantic --black --template-dir <...>`` (matching the invocation used
-in ``pyproject.toml``'s ``linkml-auto-converted:2pydantic`` script) honor a
+in the ``linkml-pydantic`` Pixi task) honor a
 ``slot_usage`` entry that respecifies the range of an inherited multivalued
 slot, both when the new range is a subclass of the inherited one and when it
 is ``Any`` constrained by an ``any_of``. These are the LinkML behaviors that

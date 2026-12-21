@@ -1,6 +1,6 @@
 name: LinkML behavior tests
 
-# Runs the LinkML behavior tests under the `linkml-behavior-test` hatch
+# Runs the LinkML behavior tests under the `linkml-behavior` Pixi
 # env, which does not pin a LinkML version, so the daily schedule
 # surfaces upstream LinkML regressions early.
 on:
@@ -19,8 +19,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Install Hatch
-        uses: pypa/hatch@install
+      - name: Install Pixi
+        uses: prefix-dev/setup-pixi@v0.9.4
+        with:
+          run-install: false
 
       - name: Run LinkML behavior tests
-        run: hatch run linkml-behavior-test:test
+        run: pixi run -e linkml-behavior linkml-behavior
