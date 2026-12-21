@@ -13,15 +13,6 @@ git add dandischema/models_linkml.py
 
 # for comparisons sake -- from linkml to jsonschema
 pixi run -e linkml linkml-json-schema
-# Rename for consistency
-(
-    cd dandischema/models_linkml
-    for f in *; do
-        nf=$(echo $f | tr '[A-Z]' '[a-z]')
-        mv "$f" "$nf"
-    done
-)
-
 pixi run -e linkml linkml-pydantic-json-schema
 rmdir dandischema/models_pydantic/[0-9]*
 git add dandischema/models_pydantic

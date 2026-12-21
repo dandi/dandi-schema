@@ -4,8 +4,7 @@
 For every dandiset version directory produced by ``fetch_metadata.py`` this
 script:
 
-  1. Migrates the raw metadata to the latest ``Dandiset`` /
-     ``PublishedDandiset`` schema using
+  1. Migrates the raw metadata to the latest ``Dandiset`` schema using
      ``dandischema.metadata.migrate(skip_validation=True)``. Migration
      can fail (the source metadata may be malformed in ways the migrator
      can't handle) — that's recorded on the version and validation is
@@ -44,10 +43,9 @@ Each version directory ends up with these sibling files:
                                  outcome (linked from the top-level
                                  report).
 
-The target class is decided from the version's ``info.json``:
-
-    * ``Dandiset``           — for the ``draft`` version
-    * ``PublishedDandiset``  — for any non-``draft`` (i.e. published) version
+Both drafts and published versions use the Dandiset class. The report
+groups them by publication status from info.json. Unexpected errors are
+recorded separately and cause a nonzero exit after all versions have run.
 
 Re-running is schema-aware. The script stamps the SHA-256 of the
 schema file's bytes into each ``validation.json`` as
@@ -187,7 +185,7 @@ def _validate_one(
 
     info = json.loads(info_file.read_text())
     is_published = bool(info.get("is_published"))
-    target_class = "PublishedDandiset" if is_published else "Dandiset"
+    target_class = "Dandiset"
 
     # Resume support: if we already have a JSON record for this version
     # *produced against the same schema content*, and the caller didn't
@@ -204,7 +202,11 @@ def _validate_one(
                 version_dir,
             )
         else:
-            if existing.get("schema_sha256") == schema_sha256:
+            if (
+                existing.get("schema_sha256") == schema_sha256
+                and existing.get("target_class") == target_class
+                and existing.get("is_published") == is_published
+            ):
                 logger.info(
                     "%s/%s — resumed from existing record (%s, %d problems)",
                     version_dir.parent.name,
@@ -216,7 +218,7 @@ def _validate_one(
 
     raw = json.loads(metadata_file.read_text())
     # ``@context`` is a JSON-LD framing field that's not part of the
-    # ``Dandiset`` / ``PublishedDandiset`` LinkML class definitions, so a
+    # ``Dandiset`` LinkML class definition, so a
     # closed-world JSON-schema check flags it as an unexpected property
     # (see linkml/linkml#3442). Strip it before migration/validation so
     # we don't drown the report in noise that has nothing to do with the
@@ -438,12 +440,20 @@ def main(
     )
     logger.info("found %d version directories to process", len(version_dirs))
 
+    failures = 0
     for vd in version_dirs:
         try:
             _validate_one(validator, vd, schema_sha256=schema_sha256, refresh=refresh)
         except Exception as e:
             # Never let one broken dandiset abort the whole run.
             logger.exception("processing failed for %s: %s", vd, e)
+            failures += 1
+            # Replace stale successes. Without a schema stamp this will be retried.
+            _atomic_write_json(vd / "validation.json", {"processing_error": repr(e)})
+
+    if failures:
+        logger.error("Processing failed for %d versions", failures)
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":

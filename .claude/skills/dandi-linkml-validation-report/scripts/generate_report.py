@@ -28,8 +28,7 @@ The report contains:
       script doesn't need to know which branch is in play).
 
     * Per-bucket summary tables, where a "bucket" is the cross product
-      of *target class* (``Dandiset`` for drafts, ``PublishedDandiset``
-      for published versions) and *schemaVersion* of the raw metadata.
+      of publication status and schemaVersion of the raw metadata.
 
     * For every bucket, the most common error patterns (after stripping
       the per-file path prefix added by ``linkml-validate``) so the
@@ -88,18 +87,24 @@ def _problem_pattern(problem: dict) -> str:
     return f"{prefix} {message}"
 
 
-def _load_records(data_dir: Path) -> list[dict]:
+def _load_records(data_dir: Path) -> tuple[list[dict], dict[str, str]]:
     """Load every ``validation.json`` under ``data_dir``.
 
     Each record is augmented with the relative path to its per-version
     ``SUMMARY.md`` so the report can link directly to it.
     """
     records: list[dict] = []
-    for vj in sorted(data_dir.glob("*/*/validation.json")):
+    errors = {}
+    for metadata in sorted(data_dir.glob("*/*/metadata.json")):
+        vj = metadata.with_name("validation.json")
+        version = str(vj.parent.relative_to(data_dir))
         try:
             rec = json.loads(vj.read_text())
-        except json.JSONDecodeError:
-            logger.warning("skipping unreadable %s", vj)
+        except (OSError, json.JSONDecodeError) as exc:
+            errors[version] = type(exc).__name__
+            continue
+        if "processing_error" in rec:
+            errors[version] = rec["processing_error"]
             continue
         # Path to per-version SUMMARY.md, relative to README.md (which
         # sits one level above ``data_dir``).
@@ -107,18 +112,18 @@ def _load_records(data_dir: Path) -> list[dict]:
             f"data/{vj.parent.parent.name}/{vj.parent.name}/SUMMARY.md"
         )
         records.append(rec)
-    return records
+    return records, errors
 
 
-def _bucket_key(rec: dict) -> tuple[str, str]:
-    """Return the ``(class, schema_version)`` bucket key for a record.
+def _bucket_key(rec: dict) -> tuple[bool, str]:
+    """Return the ``(is_published, schema_version)`` bucket key for a record.
 
     ``schema_version`` may legitimately be missing from very old
     metadata; we fold those into a synthetic ``"<unknown>"`` bucket so
     they're still surfaced rather than dropped.
     """
     sv = rec.get("schema_version") or "<unknown>"
-    return rec["target_class"], sv
+    return rec["is_published"], sv
 
 
 # ---------------------------------------------------------------------------
@@ -228,6 +233,7 @@ def _render_report(
     out_path: Path,
     records: list[dict],
     *,
+    errors: dict[str, str],
     commit_hash: str,
     commit_date: str,
     branch: str,
@@ -235,9 +241,9 @@ def _render_report(
     top_n_patterns: int,
 ) -> None:
     """Write the top-level ``README.md`` based on ``records``."""
-    # Group records into the (class, schemaVersion) buckets the report
+    # Group records into the (publication status, schemaVersion) buckets the report
     # is organized around.
-    buckets: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    buckets: dict[tuple[bool, str], list[dict]] = defaultdict(list)
     for r in records:
         buckets[_bucket_key(r)].append(r)
 
@@ -264,31 +270,34 @@ def _render_report(
             f"out of {n_total} versions.\n\n"
         )
 
-        # Draft section first (target class: Dandiset), then published.
-        for cls, heading in [
-            ("Dandiset", "Draft versions (target class: `Dandiset`)"),
-            (
-                "PublishedDandiset",
-                "Published versions (target class: `PublishedDandiset`)",
-            ),
+        if errors:
+            fh.write(f"## Processing failures ({len(errors)})\n\n")
+            for version, error in errors.items():
+                safe = error.replace("`", "ʼ").replace("\n", " ")
+                fh.write(f"- `{version}` — `{safe}`\n")
+            fh.write("\n")
+
+        for published, heading in [
+            (False, "Draft versions"),
+            (True, "Published versions"),
         ]:
-            cls_records = [r for r in records if r["target_class"] == cls]
-            if not cls_records:
+            versions = [r for r in records if r["is_published"] == published]
+            if not versions:
                 continue
             fh.write(f"## {heading}\n\n")
-            fh.write(f"Total: {len(cls_records)} versions.\n\n")
+            fh.write(f"Total: {len(versions)} versions.\n\n")
 
             # Sub-buckets: stable order — known schema versions first
             # (descending so newest tends to appear first), unknowns last.
             schema_versions = sorted(
-                {sv for c, sv in buckets if c == cls and sv != "<unknown>"},
+                {sv for c, sv in buckets if c == published and sv != "<unknown>"},
                 reverse=True,
             )
-            if any(sv == "<unknown>" for c, sv in buckets if c == cls):
+            if any(sv == "<unknown>" for c, sv in buckets if c == published):
                 schema_versions.append("<unknown>")
 
             for sv in schema_versions:
-                bucket = buckets[(cls, sv)]
+                bucket = buckets[(published, sv)]
                 _render_bucket(
                     fh,
                     f"schemaVersion {sv}",
@@ -348,7 +357,7 @@ def main(
     if not data_dir.is_dir():
         raise typer.BadParameter(f"no data/ directory under {report_root}")
 
-    records = _load_records(data_dir)
+    records, errors = _load_records(data_dir)
     _attach_info(records, data_dir)
     logger.info("loaded %d validation records", len(records))
 
@@ -356,6 +365,7 @@ def main(
     _render_report(
         out_path,
         records,
+        errors=errors,
         commit_hash=commit_hash,
         commit_date=commit_date,
         branch=branch,

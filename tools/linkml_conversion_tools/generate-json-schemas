@@ -5,5 +5,6 @@ d=dandischema/models_linkml
 rm -rf "$d"
 mkdir -p "$d"
 for t in Dandiset Asset; do
-    gen-json-schema --title-from title -t "$t" dandischema/models.yaml > "$d/$t.json"
+    name=$(echo "$t" | tr '[:upper:]' '[:lower:]')
+    gen-json-schema --title-from title -t "$t" dandischema/models.yaml > "$d/$name.json"
 done

@@ -1,6 +1,6 @@
 ---
 name: dandi-linkml-validation-report
-description: Generate a Markdown report assessing how `dandischema/models.yaml` (the LinkML schema) validates against real DANDI Archive Dandiset metadata after migrating each instance to the latest schema version. Use when the user wants to assess schema fitness across the archive, investigate a class of validation failure across many dandisets, or compare before/after for a schema change. Covers fetching raw metadata for every dandiset (draft + every published version), migrating each instance via `dandischema.metadata.migrate`, running closed-world JSON-schema validation on successfully-migrated instances via the LinkML Python API, and aggregating per-version results into a top-level README.md bucketed by target class (Dandiset / PublishedDandiset) × schemaVersion. Versions whose metadata can't be migrated are flagged in the report; validation is skipped for them.
+description: Generate a Markdown report assessing how `dandischema/models.yaml` (the LinkML schema) validates against real DANDI Archive Dandiset metadata after migrating each instance to the latest schema version. Use when the user wants to assess schema fitness across the archive, investigate a class of validation failure across many dandisets, or compare before/after for a schema change. Covers fetching raw metadata for every dandiset (draft + every published version), migrating each instance via `dandischema.metadata.migrate`, running closed-world JSON-schema validation on successfully-migrated instances via the LinkML Python API, and aggregating per-version results into a top-level README.md bucketed by publication status × schemaVersion. Versions whose metadata can't be migrated are flagged in the report; validation is skipped for them.
 compatibility: Requires the `linkml` Pixi environment defined in this repo's pixi.toml (provides linkml, linkml-runtime, dandi, typer) and network access to a DANDI Archive instance.
 allowed-tools: Bash(git:*) Bash(pixi:*) Read
 ---
@@ -72,12 +72,16 @@ pixi run -e linkml python \
 
 For each version directory, runs `dandischema.metadata.migrate` on
 the raw metadata first, then validates the migrated instance against
-the LinkML schema (drafts → `Dandiset`, published → `PublishedDandiset`).
+the LinkML `Dandiset` class for both drafts and published versions.
 Writes `metadata_migrated.json` (when migration succeeds), plus
 `validation.json` (structured record carrying `migration_status` and
 `schema_sha256`), `validation.txt`, and `SUMMARY.md`. Versions whose
 migration fails are recorded with the error and skipped for
 validation.
+
+Unexpected processing errors cause a nonzero exit after all versions have run.
+Generate the report to see which versions failed.
+The next run retries them.
 
 The resume guard is schema-aware: each `validation.json` is stamped
 with the SHA-256 of the schema file's bytes, and a re-run skips a
@@ -98,7 +102,7 @@ pixi run -e linkml python \
 ```
 
 Writes `$ROOT/README.md`: overall counts, then per-bucket tables
-(target class × schemaVersion) with top error patterns and links to
+(publication status × schemaVersion) with top error patterns and links to
 each version's `SUMMARY.md`. Always rewritten on invocation.
 
 For details on the on-disk layout, JSON field shapes, and design
