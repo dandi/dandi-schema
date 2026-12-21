@@ -126,7 +126,7 @@ every keyword to pass) — matching Pydantic's `Literal["BareAsset"]`.
 ## Running the demos
 
 From the repo root, using the `linkml` Pixi environment — the migration
-pipeline environment, which currently selects LinkML 1.11 (and provides `pydantic`, `jsonschema`,
+pipeline environment, which provides `pydantic`, `jsonschema`,
 and the LinkML CLIs). Running in the pipeline env keeps the demos consistent with
 the LinkML version the migration actually generates against:
 

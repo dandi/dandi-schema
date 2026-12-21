@@ -3,15 +3,14 @@ name = "dandischema"
 channels = ["conda-forge"]
 platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
 
-# The converter's current main branch constrains Pydantic to <2.11.
-# LinkML 1.12 requires a newer Pydantic; revisit this when the converter PR lands.
+# Use the converter PR until its changes reach the default branch.
 [feature.linkml.dependencies]
 python = ">=3.10,<3.14"
 
 [feature.linkml.pypi-dependencies]
 dandischema = { path = ".", editable = true }
-pydantic2linkml = { git = "https://github.com/dandi/pydantic2linkml.git" }
-linkml = ">=1.11,<1.12"
+pydantic2linkml = { git = "https://github.com/dandi/pydantic2linkml.git", rev = "308cf1d5aa67172c73d03437b418b60ae4b08ab3" }
+linkml = ">=1.12,<2"
 black = "*"
 dandi = "*"
 ruamel-yaml = "*"
