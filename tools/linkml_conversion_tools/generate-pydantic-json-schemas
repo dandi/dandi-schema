@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Generate JSON Schema from the currently imported Pydantic models.
+set -euo pipefail
+d=dandischema/models_pydantic
+rm -rf "$d"
+mkdir -p "$d"
+python tools/pubschemata.py "$d"
+mv "$d"/*/*.json "$d/"

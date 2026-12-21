@@ -20,7 +20,7 @@ JSON Schema requires every keyword to pass. This matches Pydantic's `Literal`
 (pydantic_demo.py); there is no JSON-Schema-vs-Pydantic asymmetry here.
 
 Run from the repo root with the env that has jsonschema, e.g.:
-    hatch run linkml-auto-converted:python \
+    pixi run -e linkml python \
         docs/designs/migration_to_linkml_playbook/tools/type-designator-demo/schemakey_validation/jsonschema_demo.py
 """
 

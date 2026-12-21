@@ -78,7 +78,7 @@ done
 # clutter the tree and could be picked up by `git add -A` below.
 find . -name '*.rej' -delete
 
-hatch run linkml-auto-converted:2linkml
+pixi run -e linkml linkml-generate
 git add dandischema/models.yaml
 
 # The renaming dance in preparation to accept converted pyndatic model

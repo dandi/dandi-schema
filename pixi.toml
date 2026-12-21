@@ -1,0 +1,59 @@
+[workspace]
+name = "dandischema"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
+
+# The converter's current main branch constrains Pydantic to <2.11.
+# LinkML 1.12 requires a newer Pydantic; revisit this when the converter PR lands.
+[feature.linkml.dependencies]
+python = ">=3.10,<3.14"
+
+[feature.linkml.pypi-dependencies]
+dandischema = { path = ".", editable = true }
+pydantic2linkml = { git = "https://github.com/dandi/pydantic2linkml.git" }
+linkml = ">=1.11,<1.12"
+black = "*"
+dandi = "*"
+ruamel-yaml = "*"
+pytest = "*"
+
+[feature.linkml.tasks]
+linkml-generate = "bash tools/linkml_conversion_tools/generate-linkml"
+linkml-pydantic = "gen-pydantic --black --template-dir tools/linkml_conversion_tools/pydantic_templates dandischema/models.yaml > dandischema/models_linkml.py"
+linkml-json-schema = "bash tools/linkml_conversion_tools/generate-json-schemas"
+linkml-pydantic-json-schema = "bash tools/linkml_conversion_tools/generate-pydantic-json-schemas"
+linkml-parity = "pytest -q -o addopts='' tests/linkml_conversion"
+
+# Keep the daily upstream behavior check independent of the converter's limits.
+[feature.linkml-behavior.dependencies]
+python = ">=3.10,<3.14"
+
+[feature.linkml-behavior.pypi-dependencies]
+black = "*"
+check-jsonschema = "*"
+linkml = "*"
+pydantic = "*"
+pytest = "*"
+pyyaml = "*"
+
+[feature.linkml-behavior.tasks]
+linkml-behavior = "pytest -v tests/linkml_behavior"
+
+[feature.linkml-typing.dependencies]
+python = ">=3.10,<3.14"
+
+[feature.linkml-typing.pypi-dependencies]
+mypy = ">=1"
+pydantic = "*"
+pytest = "*"
+types-pyyaml = "*"
+types-pygments = "*"
+types-pexpect = "*"
+
+[feature.linkml-typing.tasks]
+linkml-typing = "mypy tests/linkml_behavior"
+
+[environments]
+linkml = { features = ["linkml"], no-default-feature = true }
+linkml-behavior = { features = ["linkml-behavior"], no-default-feature = true }
+linkml-typing = { features = ["linkml-typing"], no-default-feature = true }

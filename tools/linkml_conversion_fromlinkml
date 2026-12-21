@@ -7,12 +7,12 @@ set -eu
 
 # 2 pydantic from linkml
 
-hatch run linkml-auto-converted:2pydantic
+pixi run -e linkml linkml-pydantic
 # add (re)generated files
 git add dandischema/models_linkml.py
 
 # for comparisons sake -- from linkml to jsonschema
-hatch run linkml-auto-converted:2json
+pixi run -e linkml linkml-json-schema
 # Rename for consistency
 (
     cd dandischema/models_linkml
@@ -22,7 +22,7 @@ hatch run linkml-auto-converted:2json
     done
 )
 
-hatch run linkml-auto-converted:pydantic2json
+pixi run -e linkml linkml-pydantic-json-schema
 rmdir dandischema/models_pydantic/[0-9]*
 git add dandischema/models_pydantic
 

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Generate one JSON Schema for each top-level LinkML class.
+set -euo pipefail
+d=dandischema/models_linkml
+rm -rf "$d"
+mkdir -p "$d"
+for t in Dandiset Asset; do
+    gen-json-schema --title-from title -t "$t" dandischema/models.yaml > "$d/$t.json"
+done

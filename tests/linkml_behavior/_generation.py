@@ -34,7 +34,7 @@ def generate_json_schemas(
     """
     Generate one JSON schema per target class via ``gen-json-schema
     --title-from title``, matching the invocation used in
-    ``pyproject.toml``'s ``linkml-auto-converted:2json`` script. Returns a
+    the ``linkml-json-schema`` Pixi task. Returns a
     mapping from class name to the path of the generated JSON schema.
     """
     schemas: dict[str, Path] = {}
@@ -77,8 +77,8 @@ def convert_instances_to_json(
 def generate_pydantic_module(schema: Path, out: Path, module_name: str) -> ModuleType:
     """
     Generate Pydantic models via ``gen-pydantic --black --template-dir
-    <...>``, matching the invocation used in ``pyproject.toml``'s
-    ``linkml-auto-converted:2pydantic`` script, then load and return the
+    <...>``, matching the invocation used in the
+    ``linkml-pydantic`` Pixi task, then load and return the
     generated module so tests can look up classes by name via ``getattr``.
 
     ``module_name`` must be unique across topics so that modules generated

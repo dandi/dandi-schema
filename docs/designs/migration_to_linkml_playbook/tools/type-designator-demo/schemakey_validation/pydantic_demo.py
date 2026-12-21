@@ -20,7 +20,7 @@ The point: with `designates_type: true`, Pydantic enforces the class name on
 outcomes match the JSON Schema side exactly (jsonschema_demo.py).
 
 Run from the repo root with an env that has pydantic, e.g.:
-    hatch run linkml-auto-converted:python \
+    pixi run -e linkml python \
         docs/designs/migration_to_linkml_playbook/tools/type-designator-demo/schemakey_validation/pydantic_demo.py
 """
 
