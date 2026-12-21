@@ -33,7 +33,7 @@ from pydantic import (
     model_validator,
 )
 from pydantic.json_schema import JsonSchemaValue
-from pydantic_core import CoreSchema, InitErrorDetails
+from pydantic_core import CoreSchema, InitErrorDetails, PydanticCustomError
 from pydantic_core import ValidationError as _CoreValidationError
 from typing_extensions import Self
 from zarr_checksum.checksum import InvalidZarrChecksum, ZarrDirectoryDigest
@@ -1914,6 +1914,26 @@ class BareAsset(CommonModel):
         pattern=re.compile(ASSET_PATH_PATTERN),
         json_schema_extra={"nskey": DANDI_NSKEY},
     )
+
+    @field_validator("path", mode="before")
+    @classmethod
+    def no_nwb_directory_in_path(cls, v: Any) -> Any:
+        """
+        Report a violation of `ASSET_PATH_PATTERN` in words
+
+        The `pattern` on the field is what carries the rule into the JSON
+        Schema, but pydantic reports its violation only as a regex mismatch.
+        Running before it, this is the error which pydantic reports instead.
+        """
+        if isinstance(v, str) and not re.match(ASSET_PATH_PATTERN, v):
+            raise PydanticCustomError(
+                "nwb_directory_in_path",
+                "Asset path '{path}' is inside a directory named *.nwb. A file"
+                " with the .nwb extension must be a regular file; a Zarr-backed"
+                " NWB file should be named *.nwb.zarr.",
+                {"path": v},
+            )
+        return v
 
     dateModified: Optional[datetime] = Field(
         None,
