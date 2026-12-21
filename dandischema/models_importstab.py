@@ -2,7 +2,11 @@ from .models_linkml import *  # noqa: F401,F403
 from .models_orig import (  # noqa: F401
     DANDI_INSTANCE_URL_PATTERN,
     DANDI_NSKEY,
+    bids_standard,
     get_schema_version,
+    hed_standard,
+    nwb_standard,
+    ome_ngff_standard,
 )
 
 # TODO: temporary imports of consts etc which might need to be 'redone'

@@ -21,7 +21,7 @@ linkml-generate = "bash tools/linkml_conversion_tools/generate-linkml"
 linkml-pydantic = "gen-pydantic --black --template-dir tools/linkml_conversion_tools/pydantic_templates dandischema/models.yaml > dandischema/models_linkml.py"
 linkml-json-schema = "bash tools/linkml_conversion_tools/generate-json-schemas"
 linkml-pydantic-json-schema = "bash tools/linkml_conversion_tools/generate-pydantic-json-schemas"
-linkml-parity = "pytest -p no:dandi -q -o addopts='' tests/linkml_conversion"
+linkml-parity = "pytest -q -o addopts='' tests/linkml_conversion"
 
 # Keep the daily upstream behavior check independent of the converter's limits.
 [feature.linkml-behavior.dependencies]
