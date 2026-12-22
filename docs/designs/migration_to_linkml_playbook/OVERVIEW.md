@@ -24,14 +24,21 @@ The migration is done when **all three** hold:
 ## How the translation is wired today
 
 Each push to `linkml-conversion` starts [Update generated LinkML branch](../../../.github/workflows/update-linkml.yml).
-A read-only job runs [the conversion script](../../../tools/linkml_conversion) with `--stage-only` in a disposable checkout, checks the exports and tests the report.
+A read-only job runs [the conversion script](../../../tools/linkml_conversion) with `--stage-only` in a disposable checkout, checks the exports and runs the conversion tests.
+It also collects the package tests against generated Python and fails if any parameter set is empty ([#416](https://github.com/dandi/dandi-schema/issues/416)).
 A separate job applies the resulting patch to the pushed revision without executing generated code.
 It skips superseded runs and unchanged trees, then pushes a merge commit to `linkml-auto-converted` with the previous output and source revision as parents.
 
 For a local rebuild, run the script without arguments in a clean checkout with both branches available.
-Run `pixi run -e linkml linkml-parity` on the generated branch to see known validation differences.
-Those differences do not block publication.
+Run `pixi run -e linkml linkml-parity` on the generated branch to compare validation behavior.
+A known difference marked as a strict expected failure blocks publication if it unexpectedly passes.
+Review the result and update the expectation when the validators agree.
+To run the existing package tests beyond collection, use `pixi run -e linkml python -m pytest --no-cov -q dandischema`.
 
+The conversion pins LinkML and its runtime to the same revision of [LinkML #4448](https://github.com/linkml/linkml/pull/4448) for membership, presence and range conditions.
+Once a release includes the fixes, replace both Git entries in [pixi.toml](../../../pixi.toml) with the latest compatible LinkML release and let it resolve the runtime.
+Regenerate both exports and rerun the conversion tests before dropping the pins.
+The daily upstream behavior check uses its own environment.
 
 Pixi keeps its local resolution in an ignored `pixi.lock` file.
 Run `pixi update` when a fresh dependency resolution is needed.
@@ -53,7 +60,7 @@ Run `pixi update` when a fresh dependency resolution is needed.
   3. **Rename dance:** `git mv dandischema/models.py dandischema/models_orig.py`, then `git mv dandischema/models_importstab.py dandischema/models.py`. On `linkml-auto-converted`, the file at `dandischema/models.py` is the import stub from [`dandischema/models_importstab.py`](../../../dandischema/models_importstab.py) on `linkml-conversion` — read it there for current content. It re-exports the generated models from `models_linkml`, currently also pulls a few constants forward from `models_orig.py`, and defines the deprecated `PublishedDandiset`/`PublishedAsset` aliases that `metadata.SCHEMA_MAP` still resolves through `getattr` (tracked for removal in [#439](https://github.com/dandi/dandi-schema/issues/439)). The stub is an evolving file; how those remaining `models_orig` imports get resolved over time is itself part of the open work. The original Pydantic source is preserved on `linkml-auto-converted` as `models_orig.py`.
   4. **LinkML → downstream artifacts** via `./tools/linkml_conversion_fromlinkml`, which orchestrates three Pixi tasks in order:
       - `linkml-pydantic` → runs LinkML's `gen-pydantic --black --template-dir tools/linkml_conversion_tools/pydantic_templates dandischema/models.yaml > dandischema/models_linkml.py`. The Pydantic Jinja templates under `tools/linkml_conversion_tools/pydantic_templates/` are the customization point for the generated Pydantic.
-      - `linkml-json-schema` → for each target class in `{Dandiset, Asset}`, runs `gen-json-schema -t <Class> dandischema/models.yaml` → `dandischema/models_linkml/<class>.json` using lowercase filenames. `PublishedDandiset` and `PublishedAsset` were dropped from this list once #419 left the LinkML schema without such classes; asking `gen-json-schema` for a class the schema lacks exits 0 and writes a rootless schema that accepts any object, so the omission is deliberate.
+      - `linkml-json-schema` → for each target class in `{Dandiset, Asset}`, runs `gen-json-schema --preserve-names --title-from title -t <Class> dandischema/models.yaml` → `dandischema/models_linkml/<class>.json` using lowercase filenames. `PublishedDandiset` and `PublishedAsset` were dropped from this list once #419 left the LinkML schema without such classes; asking `gen-json-schema` for a class the schema lacks exits 0 and writes a rootless schema that accepts any object, so the omission is deliberate.
       - `linkml-pydantic-json-schema` → runs `python tools/pubschemata.py` → `dandischema/models_pydantic/*.json`. The script is neutral about *which* models it serializes: it calls `publish_model_schemata`, which reaches the models via `from . import models` (`dandischema/metadata.py`). What decides the answer is **where this stage sits in `linkml_conversion`** — it runs *after* the rename dance in step 3, by which point `dandischema/models.py` is the import stub (`from .models_linkml import *`). So what lands here is dandischema's own publishing path (Pydantic's `model_json_schema` via `TransitionalGenerateJsonSchema`) applied to the **generated** models, which is the shape `dandi-archive` actually receives. Run *before* the rename dance, the same script would emit the original models' schemata instead. The giveaway in the current output is the `linkml_meta` keys, which only `gen-pydantic` emits.
    5. `pre-commit run --all` (best effort), then a commit.
 - **Outputs on `linkml-auto-converted`** (all produced by the pipeline above — do not hand-edit):

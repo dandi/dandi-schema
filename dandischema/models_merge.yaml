@@ -6,13 +6,148 @@ slots:
   schemaKey:
     designates_type: true
     required: true
+  digest:
+    inlined: true
+    any_of:
+      - range: BlobDigest
+      - range: ZarrDigest
 
 classes:
+  AccessRequirements:
+    rules:
+      - preconditions:
+          slot_conditions:
+            status: {equals_string: dandi:EmbargoedAccess}
+        postconditions:
+          slot_conditions:
+            embargoedUntil: {value_presence: PRESENT}
+  Resource:
+    any_of:
+      - slot_conditions:
+          identifier: {value_presence: PRESENT}
+      - slot_conditions:
+          url: {value_presence: PRESENT}
+  AdditionalDigests:
+    abstract: true
+    attributes:
+      md5:
+        alias: dandi:md5
+        range: string
+      sha1:
+        alias: dandi:sha1
+        range: string
+      sha2_256:
+        alias: dandi:sha2-256
+        range: string
+      sha3_256:
+        alias: dandi:sha3-256
+        range: string
+      blake2b_256:
+        alias: dandi:blake2b-256
+        range: string
+      blake3:
+        alias: dandi:blake3
+        range: string
+  BlobDigest:
+    is_a: AdditionalDigests
+    attributes:
+      dandi_etag:
+        alias: dandi:dandi-etag
+        range: string
+        required: true
+        # Python's $ also matches before a final newline. Use the same
+        # absolute end as re.fullmatch for the blob ETag and SHA-256.
+        pattern: '^[0-9a-f]{32}-\d{1,5}(?![\s\S])'
+  ZarrDigest:
+    is_a: AdditionalDigests
+    attributes:
+      dandi_zarr_checksum:
+        alias: dandi:dandi-zarr-checksum
+        range: string
+        required: true
+        pattern: '^[0-9a-f]{32}-[0-9]+--[0-9]+$'
+  PublishedBlobDigest:
+    is_a: BlobDigest
+    slot_usage:
+      sha2_256:
+        required: true
+        pattern: '^[0-9a-f]{64}(?![\s\S])'
+  Asset:
+    rules:
+      - preconditions:
+          slot_conditions:
+            datePublished: {value_presence: PRESENT}
+        postconditions:
+          slot_conditions:
+            id:
+              pattern: '^dandiasset:[a-f0-9]{8}[-]*[a-f0-9]{4}[-]*[a-f0-9]{4}[-]*[a-f0-9]{4}[-]*[a-f0-9]{12}$'
+            publishedBy: {value_presence: PRESENT}
+            digest:
+              any_of: [{range: PublishedBlobDigest}, {range: ZarrDigest}]
+        elseconditions:
+          slot_conditions:
+            publishedBy: {value_presence: ABSENT}
   BareAsset:
+    rules:
+      - preconditions:
+          slot_conditions:
+            encodingFormat:
+              equals_string: application/x-zarr
+        postconditions:
+          slot_conditions:
+            digest: {range: ZarrDigest}
+        elseconditions:
+          slot_conditions:
+            digest: {range: BlobDigest}
     slot_usage:
       wasGeneratedBy:
         range: Any
+  Contributor:
+    rules:
+      - description: Contributors with the ContactPerson role must have an email address.
+        preconditions: &has_contact_role
+          slot_conditions:
+            roleName:
+              has_member:
+                equals_string: dcite:ContactPerson
+        postconditions:
+          slot_conditions:
+            email:
+              value_presence: PRESENT
   Dandiset:
     slot_usage:
+      # The generator emits length patterns without the inherited string
+      # type. JSON Schema ignores a pattern when the value is a number.
+      name:
+        any_of: [{range: string}]
+      description:
+        any_of: [{range: string}]
+      contributor:
+        has_member:
+          range_expression: *has_contact_role
       wasGeneratedBy:
         range: Project
+    # Dandiset.check_publication_status for the default DANDI instance.
+    rules:
+      - preconditions:
+          slot_conditions:
+            datePublished: {value_presence: PRESENT}
+        postconditions:
+          slot_conditions:
+            id:
+              pattern: '^[A-Z][-A-Z]*:\d{6}/\d+\.\d+\.\d+$'
+            url:
+              pattern: '^.*/dandiset/\d{6}/\d+\.\d+\.\d+$'
+            publishedBy: {value_presence: PRESENT}
+            assetsSummary:
+              range_expression:
+                slot_conditions:
+                  numberOfBytes:
+                    none_of: [{equals_number: 0}]
+                  numberOfFiles:
+                    none_of: [{equals_number: 0}]
+        elseconditions:
+          slot_conditions:
+            doi: {value_presence: ABSENT}
+            publishedBy: {value_presence: ABSENT}
+            releaseNotes: {value_presence: ABSENT}

@@ -2,6 +2,7 @@ from .models_linkml import *  # noqa: F401,F403
 from .models_orig import (  # noqa: F401
     DANDI_INSTANCE_URL_PATTERN,
     DANDI_NSKEY,
+    NAME_PATTERN,
     bids_standard,
     get_schema_version,
     hed_standard,
