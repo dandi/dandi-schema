@@ -12,7 +12,22 @@ classes:
     slot_usage:
       wasGeneratedBy:
         range: Any
+  Contributor:
+    rules:
+      - description: Contributors with the ContactPerson role must have an email address.
+        preconditions: &has_contact_role
+          slot_conditions:
+            roleName:
+              has_member:
+                equals_string: dcite:ContactPerson
+        postconditions:
+          slot_conditions:
+            email:
+              value_presence: PRESENT
   Dandiset:
     slot_usage:
+      contributor:
+        has_member:
+          range_expression: *has_contact_role
       wasGeneratedBy:
         range: Project
