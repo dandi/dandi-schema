@@ -40,6 +40,12 @@ classes:
               value_presence: PRESENT
   Dandiset:
     slot_usage:
+      # The generator emits length patterns without the inherited string
+      # type. JSON Schema ignores a pattern when the value is a number.
+      name:
+        any_of: [{range: string}]
+      description:
+        any_of: [{range: string}]
       contributor:
         has_member:
           range_expression: *has_contact_role
