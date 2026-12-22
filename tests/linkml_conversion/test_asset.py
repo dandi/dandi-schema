@@ -175,7 +175,13 @@ def test_digest_patterns(validate_asset, record, request):
 @pytest.mark.parametrize("record,direct_rule", list(conditional_cases()))
 def test_conditional_asset_rules(validate_asset, record, direct_rule, request):
     backend, is_valid = validate_asset
-    if backend != "source" and not (direct_rule and backend == "models_linkml"):
+    # The Pydantic export rejects null outright even without a publication rule.
+    rejects_null = backend == "models_pydantic" and None in record.values()
+    if (
+        backend != "source"
+        and not rejects_null
+        and not (direct_rule and backend == "models_linkml")
+    ):
         request.node.add_marker(
             pytest.mark.xfail(
                 reason="Conversion does not encode this conditional Asset rule",

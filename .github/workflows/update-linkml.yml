@@ -34,7 +34,7 @@ jobs:
           done
           jq -e '."@context" | type == "object"' dandischema/models_pydantic/context.json
           pixi run -e linkml python -m pytest -o addopts='' -q \
-            tests/linkml_conversion/test_{report,asset}.py
+            tests/linkml_conversion
           git diff --cached --binary --no-renames HEAD > "$RUNNER_TEMP/conversion.patch"
       - uses: actions/upload-artifact@v7
         with:
