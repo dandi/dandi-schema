@@ -594,10 +594,8 @@ def test_schemakey() -> None:
         "PublishedDandiset": "Dandiset",
     }
     for val in dir(models):
-        if val in ["BaseModel"]:
-            continue
         klass = getattr(models, val)
-        if isclass(klass) and issubclass(klass, pydantic.BaseModel):
+        if isclass(klass) and issubclass(klass, DandiBaseModel):
             assert "schemaKey" in klass.model_fields
             if val in typemap:
                 assert typemap[val] == klass.model_fields["schemaKey"].default
@@ -663,11 +661,10 @@ def test_duplicate_classes() -> None:
         qnames[qname] = klass
 
     modelnames = dir(models)
-    modelnames.remove("BaseModel")
     modelnames.remove("DandiBaseModel")
     for val in modelnames:
         klass = getattr(models, val)
-        if not isclass(klass) or not issubclass(klass, pydantic.BaseModel):
+        if not isclass(klass) or not issubclass(klass, DandiBaseModel):
             continue
         if hasattr(klass, "_ldmeta"):
             name = klass.__name__
@@ -691,13 +688,12 @@ def test_properties_mismatch() -> None:
     prop_names = {}
     errors = []
     modelnames = dir(models)
-    modelnames.remove("BaseModel")
     modelnames.remove("DandiBaseModel")
     modelnames.remove("CommonModel")
     modelnames.remove("Contributor")
     for val in modelnames:
         klass = getattr(models, val)
-        if not isclass(klass) or not issubclass(klass, pydantic.BaseModel):
+        if not isclass(klass) or not issubclass(klass, DandiBaseModel):
             continue
         if not hasattr(klass, "_ldmeta") or "nskey" not in klass._ldmeta.default:
             errors.append(f"{klass} does not have nskey")

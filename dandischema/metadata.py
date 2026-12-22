@@ -39,8 +39,6 @@ SCHEMA_MAP = {
 
 
 def generate_context() -> dict:
-    import pydantic
-
     field_preamble = {
         "@version": 1.1,
         "dandi": "http://schema.dandiarchive.org/",
@@ -69,7 +67,9 @@ def generate_context() -> dict:
     fields: Dict[str, Any] = {}
     for val in dir(models):
         klass = getattr(models, val)
-        if not isclass(klass) or not issubclass(klass, pydantic.BaseModel):
+        # Only DANDI records define global terms. A validation summary is an
+        # embedded value with no schemaKey of its own.
+        if not isclass(klass) or not issubclass(klass, models.DandiBaseModel):
             continue
         if hasattr(klass, "_ldmeta"):
             if "nskey" in klass._ldmeta.default:

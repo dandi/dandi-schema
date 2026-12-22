@@ -10,13 +10,16 @@ from ..consts import DANDI_SCHEMA_VERSION
 from ..metadata import migrate
 from ..models import (
     AnnotationRecord,
+    CompletedValidationSummary,
     Dandiset,
     LicenseType,
+    PendingValidationSummary,
     RoleType,
     ValidationRecord,
     ValidationSeverity,
     ValidatorVersions,
 )
+from ..utils import TransitionalGenerateJsonSchema, dandi_jsonschema_validator
 
 _TESTING_VALIDATOR_VERSIONS = {
     "dandi": "0.75.0",
@@ -159,13 +162,15 @@ def test_validation_record() -> None:
     assert isinstance(record, AnnotationRecord)
     assert record.schemaKey == "ValidationRecord"
     assert record.validatorVersions == ValidatorVersions(**_TESTING_VALIDATOR_VERSIONS)
-    assert record.validationSummary == {}
+    assert isinstance(record.validationSummary, PendingValidationSummary)
+    assert record.model_dump(mode="json")["validationSummary"] == {}
 
     record = ValidationRecord(**_validation_record(ERROR=0, WARNING=2, INFO=5))
-    assert record.validationSummary == {
-        ValidationSeverity.ERROR: 0,
-        ValidationSeverity.WARNING: 2,
-        ValidationSeverity.INFO: 5,
+    assert record.validationSummary == CompletedValidationSummary(
+        ERROR=0, WARNING=2, INFO=5
+    )
+    assert set(CompletedValidationSummary.model_fields) == {
+        severity.value for severity in ValidationSeverity
     }
     assert record.model_dump(mode="json")["validationSummary"] == {
         "ERROR": 0,
@@ -184,8 +189,8 @@ def test_validation_record() -> None:
 @pytest.mark.parametrize(
     "summary, message",
     [
-        ({"ERROR": 0}, "missing: WARNING, INFO"),
-        ({"WARNING": 1, "INFO": 1}, "missing: ERROR"),
+        ({"ERROR": 0}, "Field required"),
+        ({"WARNING": 1, "INFO": 1}, "Field required"),
         ({"ERROR": 0, "WARNING": 0, "INFO": 0, "CRITICAL": 0}, "CRITICAL"),
         ({"ERROR": 0, "WARNING": 0, "INFO": 0, "HINT": 0}, "HINT"),
         ({"ERROR": -1, "WARNING": 0, "INFO": 0}, "greater than or equal to 0"),
@@ -196,6 +201,34 @@ def test_validation_summary_invalid(summary: Dict[str, Any], message: str) -> No
     """A summary is empty, or counts exactly ERROR, WARNING and INFO"""
     with pytest.raises(ValidationError, match=message):
         ValidationRecord(**_validation_record(**summary))
+
+
+@pytest.mark.ai_generated
+def test_validation_summary_json_schema(
+    draft_dandiset_metadata: Dict[str, Any],
+) -> None:
+    """The Dandiset JSON Schema enforces the same empty-or-complete rule."""
+    schema = Dandiset.model_json_schema(schema_generator=TransitionalGenerateJsonSchema)
+    validator = dandi_jsonschema_validator(schema)
+    data = Dandiset(
+        **draft_dandiset_metadata,
+        annotationRecords=[_validation_record(ERROR=0, WARNING=0, INFO=0)],
+    ).model_dump(mode="json", exclude_none=True)
+    validator.validate(data)
+    record = data["annotationRecords"][0]
+    del record["validationSummary"]
+    validator.validate(data)
+    record["validationSummary"] = {}
+    validator.validate(data)
+    for invalid in [
+        {"ERROR": 0},
+        {"WARNING": 0, "INFO": 0},
+        {"ERROR": 0, "WARNING": 0, "INFO": 0, "HINT": 0},
+        {"ERROR": 0, "WARNING": -1, "INFO": 0},
+        None,
+    ]:
+        record["validationSummary"] = invalid
+        assert not validator.is_valid(data), invalid
 
 
 @pytest.mark.ai_generated
