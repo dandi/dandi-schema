@@ -8,6 +8,20 @@ slots:
     required: true
 
 classes:
+  AccessRequirements:
+    rules:
+      - preconditions:
+          slot_conditions:
+            status: {equals_string: dandi:EmbargoedAccess}
+        postconditions:
+          slot_conditions:
+            embargoedUntil: {value_presence: PRESENT}
+  Resource:
+    any_of:
+      - slot_conditions:
+          identifier: {value_presence: PRESENT}
+      - slot_conditions:
+          url: {value_presence: PRESENT}
   BareAsset:
     slot_usage:
       wasGeneratedBy:
