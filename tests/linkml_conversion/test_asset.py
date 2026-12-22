@@ -80,6 +80,9 @@ def cases():
 def checksum_pattern_cases():
     yield pytest.param(dict(NWB, digest={ETAG: "malformed"}), id="malformed-etag")
     yield pytest.param(
+        dict(NWB, digest={ETAG: NWB_DIGEST[ETAG] + "\n"}), id="etag-final-newline"
+    )
+    yield pytest.param(
         dict(ZARR, digest={ZARR_CHECKSUM: "malformed"}), id="malformed-zarr-checksum"
     )
 
@@ -94,6 +97,16 @@ def conditional_cases():
         {**NWB, **PUBLICATION, "digest": {**ETAG_ONLY, SHA256: "malformed"}},
         True,
         id="published-malformed-sha256",
+    )
+
+    yield pytest.param(
+        {
+            **NWB,
+            **PUBLICATION,
+            "digest": {**ETAG_ONLY, SHA256: NWB_DIGEST[SHA256] + "\n"},
+        },
+        True,
+        id="published-sha256-final-newline",
     )
 
     yield pytest.param(dict(ZARR, contentSize=101), False, id="wrong-zarr-size")

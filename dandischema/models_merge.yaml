@@ -55,7 +55,9 @@ classes:
         alias: dandi:dandi-etag
         range: string
         required: true
-        pattern: '^[0-9a-f]{32}-\d{1,5}$'
+        # Python's $ also matches before a final newline. Use the same
+        # absolute end as re.fullmatch for the blob ETag and SHA-256.
+        pattern: '^[0-9a-f]{32}-\d{1,5}(?![\s\S])'
   ZarrDigest:
     is_a: AdditionalDigests
     attributes:
@@ -69,7 +71,7 @@ classes:
     slot_usage:
       sha2_256:
         required: true
-        pattern: '^[0-9a-f]{64}$'
+        pattern: '^[0-9a-f]{64}(?![\s\S])'
   Asset:
     rules:
       - preconditions:
