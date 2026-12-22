@@ -60,13 +60,12 @@ for b in "${branches_to_merge[@]}"; do
     set -e
     echo "$out"
     if [ "$status" -ne 0 ]; then
-        if grep -qi 'failed' <<<"$out"; then
-            echo "patch FAILED for branch $b — see rejects" >&2
-            exit 1
-        fi
-        if ! grep -qiE 'previously applied|reversed|skipping patch' <<<"$out"; then
-            echo "patch exited $status for branch $b without a recognized skip indicator; aborting" >&2
-            exit 1
+        if [ "$status" -eq 1 ] && ! grep -qi 'failed' <<<"$out" &&
+            grep -qiE 'previously applied|reversed|skipping patch' <<<"$out"; then
+            echo "Skipping already applied changes from $b (patch exited $status)."
+        else
+            echo "patch failed for branch $b with exit $status — see output above" >&2
+            exit "$status"
         fi
     fi
 done
