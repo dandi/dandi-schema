@@ -77,8 +77,14 @@ classes:
             datePublished: {value_presence: PRESENT}
         postconditions:
           slot_conditions:
+            id:
+              pattern: '^dandiasset:[a-f0-9]{8}[-]*[a-f0-9]{4}[-]*[a-f0-9]{4}[-]*[a-f0-9]{4}[-]*[a-f0-9]{12}$'
+            publishedBy: {value_presence: PRESENT}
             digest:
               any_of: [{range: PublishedBlobDigest}, {range: ZarrDigest}]
+        elseconditions:
+          slot_conditions:
+            publishedBy: {value_presence: ABSENT}
   BareAsset:
     rules:
       - preconditions:

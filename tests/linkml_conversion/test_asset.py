@@ -9,6 +9,8 @@ from jsonschema.validators import validator_for
 from pydantic import ValidationError
 import pytest
 
+pytestmark = pytest.mark.ai_generated
+
 SCHEMA_ROOT = Path(__file__).parents[2] / "dandischema"
 ETAG = "dandi:dandi-etag"
 SHA256 = "dandi:sha2-256"
@@ -96,15 +98,27 @@ def conditional_cases():
 
     yield pytest.param(dict(ZARR, contentSize=101), False, id="wrong-zarr-size")
     yield pytest.param(
+        {**NWB, **PUBLICATION, "publishedBy": None},
+        True,
+        id="published-null-publisher",
+    )
+    yield pytest.param(
+        {**ZARR, **PUBLICATION, "datePublished": None},
+        True,
+        id="draft-null-date-with-publisher",
+    )
+    yield pytest.param(
         dict(NWB, datePublished=PUBLICATION["datePublished"]),
-        False,
+        True,
         id="published-missing-publisher",
     )
     yield pytest.param(
-        dict(NWB, publishedBy=PUBLICATION["publishedBy"]), False, id="draft-publisher"
+        dict(NWB, digest=ETAG_ONLY, publishedBy=PUBLICATION["publishedBy"]),
+        True,
+        id="draft-publisher",
     )
     yield pytest.param(
-        {**NWB, **PUBLICATION, "id": ASSET_UUID}, False, id="published-invalid-id"
+        {**NWB, **PUBLICATION, "id": ASSET_UUID}, True, id="published-invalid-id"
     )
 
 
