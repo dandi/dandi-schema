@@ -161,6 +161,17 @@ def test_validator_versions_not_semantic(validator: str, version: str) -> None:
 
 
 @pytest.mark.ai_generated
+def test_validation_summary_jsonld_context() -> None:
+    """Give each severity count an RDF predicate within validationSummary."""
+    context = generate_context()["@context"]
+    assert context["validationSummary"]["@context"] == {
+        "ERROR": "dandi:ERROR",
+        "WARNING": "dandi:WARNING",
+        "INFO": "dandi:INFO",
+    }
+
+
+@pytest.mark.ai_generated
 def test_validation_record() -> None:
     """A validation record holds validator versions and a summary that starts empty"""
     record = ValidationRecord(validatorVersions=_TESTING_VALIDATOR_VERSIONS)
