@@ -4,7 +4,8 @@ set -euo pipefail
 d=dandischema/models_linkml
 rm -rf "$d"
 mkdir -p "$d"
+# Digest aliases such as dandi:dandi-etag must retain their hyphens.
 for t in Dandiset Asset; do
     name=$(echo "$t" | tr '[:upper:]' '[:lower:]')
-    gen-json-schema --title-from title -t "$t" dandischema/models.yaml > "$d/$name.json"
+    gen-json-schema --preserve-names --title-from title -t "$t" dandischema/models.yaml > "$d/$name.json"
 done

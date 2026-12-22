@@ -33,7 +33,7 @@ def generate_json_schemas(
 ) -> dict[str, Path]:
     """
     Generate one JSON schema per target class via ``gen-json-schema
-    --title-from title``, matching the invocation used in
+    --preserve-names --title-from title``, matching the invocation used in
     the ``linkml-json-schema`` Pixi task. Returns a
     mapping from class name to the path of the generated JSON schema.
     """
@@ -44,6 +44,7 @@ def generate_json_schemas(
             subprocess.run(
                 [
                     "gen-json-schema",
+                    "--preserve-names",
                     "--title-from",
                     "title",
                     "-t",

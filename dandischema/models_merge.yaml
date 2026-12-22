@@ -6,6 +6,11 @@ slots:
   schemaKey:
     designates_type: true
     required: true
+  digest:
+    inlined: true
+    any_of:
+      - range: BlobDigest
+      - range: ZarrDigest
 
 classes:
   AccessRequirements:
@@ -22,7 +27,70 @@ classes:
           identifier: {value_presence: PRESENT}
       - slot_conditions:
           url: {value_presence: PRESENT}
+  AdditionalDigests:
+    abstract: true
+    attributes:
+      md5:
+        alias: dandi:md5
+        range: string
+      sha1:
+        alias: dandi:sha1
+        range: string
+      sha2_256:
+        alias: dandi:sha2-256
+        range: string
+      sha3_256:
+        alias: dandi:sha3-256
+        range: string
+      blake2b_256:
+        alias: dandi:blake2b-256
+        range: string
+      blake3:
+        alias: dandi:blake3
+        range: string
+  BlobDigest:
+    is_a: AdditionalDigests
+    attributes:
+      dandi_etag:
+        alias: dandi:dandi-etag
+        range: string
+        required: true
+        pattern: '^[0-9a-f]{32}-\d{1,5}$'
+  ZarrDigest:
+    is_a: AdditionalDigests
+    attributes:
+      dandi_zarr_checksum:
+        alias: dandi:dandi-zarr-checksum
+        range: string
+        required: true
+        pattern: '^[0-9a-f]{32}-[0-9]+--[0-9]+$'
+  PublishedBlobDigest:
+    is_a: BlobDigest
+    slot_usage:
+      sha2_256:
+        required: true
+        pattern: '^[0-9a-f]{64}$'
+  Asset:
+    rules:
+      - preconditions:
+          slot_conditions:
+            datePublished: {value_presence: PRESENT}
+        postconditions:
+          slot_conditions:
+            digest:
+              any_of: [{range: PublishedBlobDigest}, {range: ZarrDigest}]
   BareAsset:
+    rules:
+      - preconditions:
+          slot_conditions:
+            encodingFormat:
+              equals_string: application/x-zarr
+        postconditions:
+          slot_conditions:
+            digest: {range: ZarrDigest}
+        elseconditions:
+          slot_conditions:
+            digest: {range: BlobDigest}
     slot_usage:
       wasGeneratedBy:
         range: Any

@@ -33,7 +33,8 @@ jobs:
             jq -e '.type == "object" and (.properties | has("schemaKey"))' "$schema"
           done
           jq -e '."@context" | type == "object"' dandischema/models_pydantic/context.json
-          pixi run -e linkml python -m pytest -o addopts='' -q tests/linkml_conversion/test_report.py
+          pixi run -e linkml python -m pytest -o addopts='' -q \
+            tests/linkml_conversion/test_{report,asset}.py
           git diff --cached --binary --no-renames HEAD > "$RUNNER_TEMP/conversion.patch"
       - uses: actions/upload-artifact@v7
         with:

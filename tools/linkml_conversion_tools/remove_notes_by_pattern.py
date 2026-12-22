@@ -31,6 +31,10 @@ class Removal(NamedTuple):
 
 REMOVALS = [
     Removal(
+        r"Warning: The translation is incomplete\. `dict` types are yet to be supported",
+        (("slots", "digest", "notes"),),
+    ),
+    Removal(
         r"pydantic2linkml: Impossible to generate slot usage entry for the schemaKey"
     ),
     Removal(
