@@ -59,11 +59,25 @@ def cases():
     yield pytest.param(PUBLISHED, True, id="published")
     yield pytest.param(dict(DRAFT, datePublished=None), True, id="null-date")
     yield pytest.param(dict(PUBLISHED, releaseNotes="Release"), True, id="notes")
+    activity = {"schemaKey": "PublishActivity", "name": "Release"}
+    yield pytest.param(dict(PUBLISHED, publishedBy=activity), True, id="activity")
+    yield pytest.param(dict(PUBLISHED, doi=""), True, id="empty-doi")
+    yield pytest.param(
+        dict(PUBLISHED, id="dandi:999999/1.0.0"), False, id="lowercase-id"
+    )
+    yield pytest.param(dict(DRAFT, publishedBy=activity), False, id="draft-activity")
+    for key in ("doi", "releaseNotes"):
+        yield pytest.param({**DRAFT, key: ""}, False, id=f"empty-draft-{key}")
     for key in ("name", "description"):
         yield pytest.param({**DRAFT, key: 123}, False, id=f"numeric-{key}")
     for key in ("doi", "publishedBy", "releaseNotes"):
         yield pytest.param(
             {**DRAFT, key: PUBLISHED.get(key, "Release")}, False, id=f"draft-{key}"
+        )
+        yield pytest.param(
+            {**DRAFT, "datePublished": None, key: PUBLISHED.get(key, "Release")},
+            False,
+            id=f"null-date-with-{key}",
         )
         yield pytest.param({**DRAFT, key: None}, True, id=f"draft-null-{key}")
     for key in ("publishedBy", "url", "doi"):
@@ -79,6 +93,9 @@ def cases():
     yield pytest.param(dict(PUBLISHED, url=PUBLISHER), False, id="wrong-url")
     for key in ("numberOfFiles", "numberOfBytes"):
         summary = {**PUBLISHED["assetsSummary"], key: 0}
+        yield pytest.param(
+            dict(DRAFT, assetsSummary=summary), True, id=f"draft-zero-{key}"
+        )
         yield pytest.param(
             dict(PUBLISHED, assetsSummary=summary), False, id=f"zero-{key}"
         )

@@ -45,3 +45,27 @@ classes:
           range_expression: *has_contact_role
       wasGeneratedBy:
         range: Project
+    # Dandiset.check_publication_status for the default DANDI instance.
+    rules:
+      - preconditions:
+          slot_conditions:
+            datePublished: {value_presence: PRESENT}
+        postconditions:
+          slot_conditions:
+            id:
+              pattern: '^[A-Z][-A-Z]*:\d{6}/\d+\.\d+\.\d+$'
+            url:
+              pattern: '^.*/dandiset/\d{6}/\d+\.\d+\.\d+$'
+            publishedBy: {value_presence: PRESENT}
+            assetsSummary:
+              range_expression:
+                slot_conditions:
+                  numberOfBytes:
+                    none_of: [{equals_number: 0}]
+                  numberOfFiles:
+                    none_of: [{equals_number: 0}]
+        elseconditions:
+          slot_conditions:
+            doi: {value_presence: ABSENT}
+            publishedBy: {value_presence: ABSENT}
+            releaseNotes: {value_presence: ABSENT}
