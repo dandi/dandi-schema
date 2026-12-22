@@ -895,7 +895,9 @@ class TestContributor:
     [
         m
         for m in vars(models).values()
-        if isclass(m) and issubclass(m, BaseType) and m.__module__ == models.__name__
+        if isclass(m)
+        and issubclass(m, BaseType)
+        and m.__module__ == BaseType.__module__
     ],
 )
 class TestBaseTypeName:

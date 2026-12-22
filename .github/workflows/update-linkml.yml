@@ -26,6 +26,10 @@ jobs:
         run: |
           python -m pip install pre-commit
           tools/linkml_conversion --stage-only
+      - name: Collect the existing package tests against the generated models
+        run: |
+          pixi run -e linkml python -m pytest --no-cov --collect-only -q \
+            -o empty_parameter_set_mark=fail_at_collect dandischema
       - name: Check the generated schemas and validation report
         run: |
           for schema in dandischema/models_{linkml,pydantic}/{asset,dandiset}.json \
