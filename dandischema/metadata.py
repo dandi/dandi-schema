@@ -115,7 +115,7 @@ def generate_context() -> dict:
                 if name == "contributor":
                     fields[name]["@container"] = "@list"
                 elif name == "validationSummary":
-                    # Without terms for these dictionary keys, RDF conversion
+                    # Without terms for the summary's count fields, RDF conversion
                     # drops the counts, making a completed validation look pending.
                     fields[name]["@context"] = {
                         severity.value: f"{models.DANDI_NSKEY}:{severity.value}"

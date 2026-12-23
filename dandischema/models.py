@@ -1335,15 +1335,27 @@ class ValidationSeverity(Enum):
 
 
 class PendingValidationSummary(BaseModel):
-    """An empty object means validation has not completed."""
+    """An empty object means validation has not completed.
 
-    model_config = ConfigDict(extra="forbid")
+    It is an instance like any other, so it is truthy: tell a pending summary
+    from a completed one with ``isinstance``.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid", title=name2title("PendingValidationSummary")
+    )
 
 
 class CompletedValidationSummary(BaseModel):
-    """A completed run reports every count, including zeros."""
+    """A completed run reports every count, including zeros.
 
-    model_config = ConfigDict(extra="forbid")
+    The counts are attributes named after the severities (``summary.ERROR``),
+    not items keyed by `ValidationSeverity`.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid", title=name2title("CompletedValidationSummary")
+    )
 
     ERROR: int = Field(ge=0)
     WARNING: int = Field(ge=0)

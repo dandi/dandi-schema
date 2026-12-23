@@ -172,6 +172,8 @@ def test_validation_summary_jsonld_context() -> None:
         "WARNING": "dandi:WARNING",
         "INFO": "dandi:INFO",
     }
+    # The counts are terms of validationSummary only, not global ones
+    assert not {"ERROR", "WARNING", "INFO"} & set(context)
 
 
 @pytest.mark.ai_generated
@@ -229,6 +231,12 @@ def test_validation_summary_json_schema(
     """The Dandiset JSON Schema enforces the same empty-or-complete rule."""
     schema = Dandiset.model_json_schema(schema_generator=TransitionalGenerateJsonSchema)
     validator = dandi_jsonschema_validator(schema)
+    assert schema["$defs"]["PendingValidationSummary"]["title"] == (
+        "Pending Validation Summary"
+    )
+    assert schema["$defs"]["CompletedValidationSummary"]["title"] == (
+        "Completed Validation Summary"
+    )
     data = Dandiset(
         **draft_dandiset_metadata,
         annotationRecords=[_validation_record(ERROR=0, WARNING=0, INFO=0)],
