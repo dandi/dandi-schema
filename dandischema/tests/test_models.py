@@ -137,6 +137,10 @@ def test_asset() -> None:
         ("sub-01/sub-01_ecephys.nwb.zarr/0/0", True),
         ("sub-01/sub-01_ecephys.nwbx/0", True),
         ("notes.nwb.d/readme.txt", True),
+        # a newline in a path is unrelated to the rule and must not be rejected
+        ("x\ny.txt", True),
+        ("x.nwb\n", True),
+        ("x.nwb/\ny", False),
         ("sub-01/sub-01_ecephys.nwb/0/0", False),
         ("sub-01_ecephys.nwb/.zattrs", False),
         ("sub-01_ecephys.nwb/", False),
