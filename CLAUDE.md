@@ -44,11 +44,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - All imports at module top — no function-local imports (per global rule), unless guarding an optional dep with `try/except ImportError`.
 
 ## Architecture
-- `models.py` — all Pydantic models, rooted at `DandiBaseModel`.  Since the
+- `models.py` — all Pydantic models.  DANDI records are rooted at
+  `DandiBaseModel` and carry a `schemaKey`; the two validation summary models
+  (below) are plain `pydantic.BaseModel` values embedded in a record.  Since the
   consolidation, `Dandiset(CommonModel)` and `BareAsset(CommonModel)` /
   `Asset(BareAsset)` are the only top-level record models;
   `PublishedDandiset`/`PublishedAsset` are aliases, and publish-time rules are
   gated on `datePublished`.
+- `Dandiset.annotationRecords` lists records set by dandi-archive, each a
+  subclass of `AnnotationRecord`.  The only one so far is `ValidationRecord`:
+  its `validatorVersions` (a `ValidatorVersions`, an exact version of every
+  validator) and its `validationSummary`: a `PendingValidationSummary` (an
+  empty object) until the validation has completed, then a
+  `CompletedValidationSummary` with the `ERROR`, `WARNING` and `INFO` counts.
+  Neither is a `DandiBaseModel`, so they have no `schemaKey`, and
+  `generate_context()` and the model-walking tests in `test_models.py` skip
+  them; the counts get JSON-LD terms only inside `validationSummary`.  Tell
+  the two apart with `isinstance`, since a pending summary is truthy.
+  `check_publication_status` rejects a published Dandiset that has a validation
+  record whose summary is pending or counts an `ERROR`, so instances that add no
+  validation record are unaffected.
 - Self-referencing models (`PropertyValue`, `StandardsType`, `BioSample`) need
   `Model.model_rebuild()` right after their definition.
 - Pre-instantiated `StandardsType` dicts (`nwb_standard`, `bids_standard`,

@@ -39,8 +39,6 @@ SCHEMA_MAP = {
 
 
 def generate_context() -> dict:
-    import pydantic
-
     field_preamble = {
         "@version": 1.1,
         "dandi": "http://schema.dandiarchive.org/",
@@ -69,7 +67,9 @@ def generate_context() -> dict:
     fields: Dict[str, Any] = {}
     for val in dir(models):
         klass = getattr(models, val)
-        if not isclass(klass) or not issubclass(klass, pydantic.BaseModel):
+        # Only DANDI records define global terms. A validation summary is an
+        # embedded value with no schemaKey of its own.
+        if not isclass(klass) or not issubclass(klass, models.DandiBaseModel):
             continue
         if hasattr(klass, "_ldmeta"):
             if "nskey" in klass._ldmeta.default:
@@ -114,6 +114,13 @@ def generate_context() -> dict:
 
                 if name == "contributor":
                     fields[name]["@container"] = "@list"
+                elif name == "validationSummary":
+                    # Without terms for the summary's count fields, RDF conversion
+                    # drops the counts, making a completed validation look pending.
+                    fields[name]["@context"] = {
+                        severity.value: f"{models.DANDI_NSKEY}:{severity.value}"
+                        for severity in models.ValidationSeverity
+                    }
                 if (
                     isclass(stripped_annotation)
                     and issubclass(stripped_annotation, Enum)
@@ -453,6 +460,7 @@ def migrate(
     LOSSY_DOWNGRADES = [
         # version added, fields to remove
         ("0.8.1", ["dataStandard"]),  # per-asset dataStandard
+        ("0.8.1", ["annotationRecords"]),  # set by the archive
     ]
     for ver_added, fields in LOSSY_DOWNGRADES:
         if to_version_tuple < version2tuple(ver_added) <= obj_version_tuple:
