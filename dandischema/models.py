@@ -76,7 +76,7 @@ DOI_PREFIX_PATTERN = (
 
 # The pattern that the path of an asset must conform to: no path component
 # with the `.nwb` extension may be a directory (`.nwb.zarr/` etc. are fine)
-ASSET_PATH_PATTERN = r"^(?!.*\.nwb/).*$"
+ASSET_PATH_PATTERN = r"^(?![\s\S]*\.nwb/)"
 
 # The pattern of the DANDI instance URL
 DANDI_INSTANCE_URL_PATTERN = (
