@@ -153,7 +153,13 @@ def test_asset_path_nwb_directory(path: str, valid: bool) -> None:
     path_errors = [e for e in exc.value.errors() if e["loc"] == ("path",)]
     assert (path_errors == []) is valid
     if not valid:
-        assert path_errors[0]["type"] == "string_pattern_mismatch"
+        # reported in words, not as a mismatch of the regex
+        assert path_errors[0]["type"] == "nwb_directory_in_path"
+        assert path_errors[0]["msg"] == (
+            f"Asset path '{path}' is inside a directory named *.nwb. A file with"
+            " the .nwb extension must be a regular file; a Zarr-backed NWB file"
+            " should be named *.nwb.zarr."
+        )
 
     path_schema = models.BareAsset.model_json_schema(
         schema_generator=TransitionalGenerateJsonSchema
