@@ -1265,7 +1265,7 @@ class ValidatorVersions(DandiBaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    dandi: str = Field(
+    dandiCli: str = Field(
         pattern=rf"^{VERSION_NUM_PATTERN}$",
         title="dandi-cli version",
         description="Exact version of dandi-cli, which runs the validators and "

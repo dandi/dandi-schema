@@ -70,6 +70,21 @@ def test_id(schema_dir: Path) -> None:
     assert context["@context"]["hasMember"]["@type"] == "@id"
 
 
+@pytest.mark.ai_generated
+def test_jsonld_prefixes(schema_dir: Path) -> None:
+    """Model fields must not overwrite namespace prefixes in the published context."""
+    with (schema_dir / "context.json").open() as fp:
+        context = json.load(fp)["@context"]
+    prefixes = (
+        "dandi dcite dandiasset DANDI dct owl rdf rdfa rdfs schema xsd skos "
+        "prov pav nidm uuid rs RRID ORCID ROR PATO spdx"
+    ).split()
+    for prefix in prefixes:
+        iri = context[prefix]
+        assert isinstance(iri, str), prefix
+        assert iri.startswith(("http://", "https://")), prefix
+
+
 @skipif_no_network
 @skipif_no_test_dandiset_metadata_dir
 def test_pydantic_validation(schema_dir: Path) -> None:

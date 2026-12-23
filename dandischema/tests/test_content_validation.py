@@ -7,7 +7,7 @@ import pytest
 
 from .utils import DOI_PREFIX, INSTANCE_NAME, basic_publishmeta
 from ..consts import DANDI_SCHEMA_VERSION
-from ..metadata import migrate
+from ..metadata import generate_context, migrate
 from ..models import (
     AnnotationRecord,
     Dandiset,
@@ -19,7 +19,7 @@ from ..models import (
 )
 
 _TESTING_VALIDATOR_VERSIONS = {
-    "dandi": "0.75.0",
+    "dandiCli": "0.75.0",
     "dandischema": "0.12.0",
     "nwbinspector": "0.7.1",
     "pynwb": "3.1.0",
@@ -27,7 +27,7 @@ _TESTING_VALIDATOR_VERSIONS = {
     "bidsValidatorDeno": "2.1.0",
 }
 _VERSIONS_STR = (
-    "dandi==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "
+    "dandiCli==0.75.0, dandischema==0.12.0, nwbinspector==0.7.1, pynwb==3.1.0, "
     "hdmf==4.1.0, bidsValidatorDeno==2.1.0"
 )
 
@@ -86,6 +86,14 @@ def published_dandiset_metadata(
         del meta["doi"]
     meta["assetsSummary"] = {"numberOfBytes": 1, "numberOfFiles": 1}
     return meta
+
+
+@pytest.mark.ai_generated
+def test_validator_versions_jsonld_context() -> None:
+    """The CLI version field must leave the dandi namespace prefix intact."""
+    context = generate_context()["@context"]
+    assert context["dandi"] == "http://schema.dandiarchive.org/"
+    assert context["dandiCli"]["@id"] == "dandi:dandiCli"
 
 
 @pytest.mark.ai_generated
@@ -150,6 +158,17 @@ def test_validator_versions_not_semantic(validator: str, version: str) -> None:
     assert [(err["loc"], err["type"]) for err in exc.value.errors()] == [
         ((validator,), "string_pattern_mismatch")
     ]
+
+
+@pytest.mark.ai_generated
+def test_validation_summary_jsonld_context() -> None:
+    """Give each severity count an RDF predicate within validationSummary."""
+    context = generate_context()["@context"]
+    assert context["validationSummary"]["@context"] == {
+        "ERROR": "dandi:ERROR",
+        "WARNING": "dandi:WARNING",
+        "INFO": "dandi:INFO",
+    }
 
 
 @pytest.mark.ai_generated
