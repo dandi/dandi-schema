@@ -1334,6 +1334,22 @@ class ValidationSeverity(Enum):
     INFO = "INFO"
 
 
+class PendingValidationSummary(BaseModel):
+    """An empty object means validation has not completed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class CompletedValidationSummary(BaseModel):
+    """A completed run reports every count, including zeros."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ERROR: int = Field(ge=0)
+    WARNING: int = Field(ge=0)
+    INFO: int = Field(ge=0)
+
+
 class AnnotationRecord(DandiBaseModel):
     """Record of an annotation that the archive makes of a Dandiset
 
@@ -1358,8 +1374,8 @@ class ValidationRecord(AnnotationRecord):
         description="Exact versions of the validators that the validation must use.",
         json_schema_extra={"readOnly": True, "nskey": DANDI_NSKEY},
     )
-    validationSummary: Dict[ValidationSeverity, Annotated[int, Field(ge=0)]] = Field(
-        default_factory=dict,
+    validationSummary: PendingValidationSummary | CompletedValidationSummary = Field(
+        default_factory=PendingValidationSummary,
         title="Validation summary",
         description="Number of results of each severity (ERROR, WARNING and INFO) that "
         "the validation with validatorVersions found. Empty until that validation has "
@@ -1369,26 +1385,6 @@ class ValidationRecord(AnnotationRecord):
     schemaKey: Literal["ValidationRecord"] = Field(  # type: ignore[assignment]
         "ValidationRecord", validate_default=True, json_schema_extra={"readOnly": True}
     )
-
-    @field_validator("validationSummary")
-    @classmethod
-    def check_validation_summary(
-        cls, v: Dict[ValidationSeverity, int]
-    ) -> Dict[ValidationSeverity, int]:
-        """Require a count for every severity, unless the summary is empty.
-
-        A completed validation that found nothing then differs from one that
-        has not completed.
-        """
-        missing = [
-            severity.value for severity in ValidationSeverity if severity not in v
-        ]
-        if v and missing:
-            raise ValueError(
-                f"validationSummary must be empty or count every severity; "
-                f"missing: {', '.join(missing)}"
-            )
-        return v
 
 
 class Equipment(DandiBaseModel):
@@ -2024,18 +2020,18 @@ class Dandiset(CommonModel):
                     "A Dandiset containing no files or zero bytes is not publishable",
                 )
             for record in self.annotationRecords or []:
-                if not record.validationSummary:
+                summary = record.validationSummary
+                if isinstance(summary, PendingValidationSummary):
                     err(
                         "annotationRecords",
                         f"validationSummary is empty: content validation with "
                         f"{record.validatorVersions} has not completed for the "
                         f"current files, and it must pass before publishing",
                     )
-                elif record.validationSummary[ValidationSeverity.ERROR]:
+                elif summary.ERROR:
                     err(
                         "annotationRecords",
-                        f"validationSummary counts "
-                        f"{record.validationSummary[ValidationSeverity.ERROR]} ERROR: "
+                        f"validationSummary counts {summary.ERROR} ERROR: "
                         f"content validation with {record.validatorVersions} found "
                         f"errors, and it must pass before publishing",
                     )
