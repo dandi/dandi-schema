@@ -305,7 +305,9 @@ def to_datacite(
                 ident_tp = "URL"
             rel_dict = {
                 # URL paths, queries, and fragments can be case-sensitive.
-                "relatedIdentifier": ident_id if ident_tp == "URL" else ident_id.lower(),
+                "relatedIdentifier": (
+                    ident_id if ident_tp == "URL" else ident_id.lower()
+                ),
                 # in theory it should be from the specific list that contains e.g. DOI, arXiv, ...
                 "relatedIdentifierType": ident_tp.upper(),
                 "relationType": rel_el.relation.name,
