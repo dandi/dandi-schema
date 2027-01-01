@@ -671,6 +671,30 @@ def test_datacite_publish(metadata_basic: Dict[str, Any]) -> None:
             },
             ("https://osf.io/n35zy/", "URL"),
         ),
+        pytest.param(
+            {
+                "identifier": "https://w3id.org/sstim/vocab#modalityAuditory",
+                "relation": RelationType("dcite:References"),
+            },
+            ("https://w3id.org/sstim/vocab#modalityAuditory", "URL"),
+            marks=pytest.mark.ai_generated,
+        ),
+        pytest.param(
+            {
+                "url": "https://example.org/Stimuli/RunA?trial=AbC",
+                "relation": RelationType("dcite:References"),
+            },
+            ("https://example.org/Stimuli/RunA?trial=AbC", "URL"),
+            marks=pytest.mark.ai_generated,
+        ),
+        pytest.param(
+            {
+                "identifier": "doi:10.1234/AbC",
+                "relation": RelationType("dcite:References"),
+            },
+            ("10.1234/abc", "DOI"),
+            marks=pytest.mark.ai_generated,
+        ),
     ],
 )
 @skipif_no_doi_prefix
@@ -679,10 +703,7 @@ def test_datacite_related_res_url(
     related_res_url: Dict[str, Any],
     related_ident_exp: Tuple[str, str],
 ) -> None:
-    """
-    checking if urls provided in the relatedResource.identifier could be
-    translated to DOI for some websites: e.g. bioarxiv.org, doi.org
-    """
+    """Preserve URL case and normalize DOIs, including those extracted from URLs."""
     assert DOI_PREFIX is not None
 
     dandi_id = metadata_basic["identifier"]
@@ -696,5 +717,5 @@ def test_datacite_related_res_url(
     # creating and validating datacite objects
     datacite = to_datacite(metadata_basic)
     relIdent = datacite["data"]["attributes"]["relatedIdentifiers"][0]
-    assert relIdent["relatedIdentifier"] == related_ident_exp[0].lower()
+    assert relIdent["relatedIdentifier"] == related_ident_exp[0]
     assert relIdent["relatedIdentifierType"] == related_ident_exp[1]
